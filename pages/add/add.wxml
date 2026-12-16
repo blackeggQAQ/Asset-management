@@ -374,8 +374,8 @@
   <!-- 自制图标裁剪弹窗 -->
   <view wx:if="{{showCropModal}}" class="crop-mask">
     <text class="crop-title">拖动图片，双指缩放</text>
-    <view class="crop-stage" bindtouchstart="onCropTouchStart" bindtouchmove="onCropTouchMove" bindtouchend="onCropTouchEnd" bindtouchcancel="onCropTouchEnd">
-      <image class="crop-img {{cropSnap ? 'crop-snap' : ''}}" src="{{cropSrc}}" style="width: {{cropImgW}}px; height: {{cropImgH}}px; transform: {{cropTransform}};" mode="aspectFill" />
+    <view class="crop-stage" catchtouchstart="onCropTouchStart" catchtouchmove="onCropTouchMove" catchtouchend="onCropTouchEnd" catchtouchcancel="onCropTouchEnd">
+      <image class="crop-img" src="{{cropSrc}}" style="width: {{cropImgW}}px; height: {{cropImgH}}px; transform: {{cropTransform}};" mode="aspectFill" />
       <view class="crop-box"></view>
     </view>
     <view class="crop-btns">
