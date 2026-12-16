@@ -62,6 +62,7 @@ Page({
       totalQty: '100',
       usedQty: '0',
       usedPercent: 0,
+    conDragging: false,
       unit: '次',
       finished: false
     },
@@ -251,9 +252,14 @@ Page({
     this.setData({ [`form.${field}`]: value }, () => this.updatePreview());
   },
 
-  onConSlider(e) {
+  onConSliderChanging(e) {
     const val = Math.min(100, Math.max(0, Number(e.detail.value) || 0));
-    this.setData({ 'form.usedPercent': val, 'form.totalQty': '100', 'form.usedQty': String(val), 'form.unit': '%' }, () => this.updatePreview());
+    this.setData({ conDragging: true, 'form.usedPercent': val });
+  },
+
+  onConSliderChange(e) {
+    const val = Math.min(100, Math.max(0, Number(e.detail.value) || 0));
+    this.setData({ conDragging: false, 'form.usedPercent': val, 'form.totalQty': '100', 'form.usedQty': String(val), 'form.unit': '%' }, () => this.updatePreview());
   },
 
   onDateChange(e) {
