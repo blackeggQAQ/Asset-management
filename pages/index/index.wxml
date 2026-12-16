@@ -68,7 +68,8 @@
         <view class="con-top">
           <view class="con-left">
             <view class="con-icon-box">
-              <text class="con-icon">{{item.icon}}</text>
+              <image wx:if="{{item.iconType === 'image'}}" class="con-icon-img" src="{{item.icon}}" mode="aspectFill" />
+              <text wx:else class="con-icon">{{item.icon}}</text>
             </view>
             <view class="con-title-wrap">
               <view class="asset-name-row">
