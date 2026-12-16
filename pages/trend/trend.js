@@ -179,6 +179,8 @@ Page({
         const step = pts.length <= 7 ? 1 : Math.ceil(pts.length / 7);
         pts.forEach((p, idx) => {
           if (idx % step !== 0 && idx !== pts.length - 1) return;
+          // 倒数第二个标记与最后一个太近时跳过，避免数字重叠
+          if (idx !== pts.length - 1 && pts.length - 1 - idx < step && pts[pts.length - 1].x - p.x < 52) return;
           ctx.beginPath();
           ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff';
@@ -194,7 +196,9 @@ Page({
           ctx.textBaseline = above ? 'bottom' : 'top';
           const ty = above ? Math.max(2, p.y - 6) : Math.min(height - 22, p.y + 6);
           ctx.save();
-          ctx.translate(p.x, ty);
+          // 首尾标记靠边对齐，避免超出画布或与日期重叠
+          const tx = idx === pts.length - 1 ? Math.min(p.x, width - padRight - 18) : Math.max(p.x, padLeft + 18);
+          ctx.translate(tx, ty);
           if (step === 1 && pts.length > 7) ctx.rotate(-Math.PI / 3);
           ctx.fillText(text, 0, 0);
           ctx.restore();
