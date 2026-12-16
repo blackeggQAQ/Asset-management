@@ -191,7 +191,9 @@ Page({
           const v = series[idx][activeMetric] || 0;
           const text = v >= 1000 ? v.toFixed(0) : v.toFixed(2);
           // 上下交错标注，避免相邻数字重叠
-          const above = Math.floor(idx / step) % 2 === 0;
+          // 点靠近底部时强制标在上方，避免压到 X 轴日期
+          const nearBottom = p.y > padTop + chartH - 26;
+          const above = nearBottom || Math.floor(idx / step) % 2 === 0;
           ctx.fillStyle = '#6e5a3e';
           ctx.textBaseline = above ? 'bottom' : 'top';
           const ty = above ? Math.max(2, p.y - 6) : Math.min(height - 22, p.y + 6);
