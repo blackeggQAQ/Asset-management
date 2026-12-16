@@ -3,6 +3,8 @@ const {
   CATEGORIES,
   DEFAULT_ICONS,
   INCOME_TYPES,
+  CONSUMABLE_ICONS,
+  calculateConsumableStats,
   formatDate,
   formatMoney,
   calculateAssetStats,
@@ -29,8 +31,10 @@ function sanitizeDecimalInput(raw) {
 
 Page({
   data: {
+    pageType: 'asset',
     isEdit: false,
     editId: '',
+    consumableIcons: CONSUMABLE_ICONS,
     today: '',
     categories: CATEGORIES,
     defaultIcons: DEFAULT_ICONS,
@@ -54,7 +58,11 @@ Page({
       includeInTotal: true,
       includeInDaily: true,
       isRetired: false,
-      isSold: false
+      isSold: false,
+      totalQty: '100',
+      usedQty: '0',
+      unit: '次',
+      finished: false
     },
     newIncome: {
       type: 'rent',
@@ -78,6 +86,44 @@ Page({
   onLoad(options) {
     const today = formatDate(new Date());
     const isEdit = Boolean(options && options.id);
+    const pageType = options && options.type === 'consumable' ? 'consumable' : 'asset';
+
+    if (pageType === 'consumable') {
+      wx.setNavigationBarTitle({ title: isEdit ? '编辑消耗品' : '添加消耗品' });
+      if (isEdit) {
+        const stored = wx.getStorageSync('consumables');
+        const list = Array.isArray(stored) ? stored : [];
+        const target = list.find((item) => item.id === options.id);
+        if (target) {
+          this.setData({
+            pageType,
+            isEdit: true,
+            editId: target.id,
+            today,
+            form: {
+              ...this.data.form,
+              name: target.name || '',
+              iconType: target.iconType || 'emoji',
+              icon: target.icon || '🧴',
+              price: String(target.price ?? ''),
+              purchaseDate: target.purchaseDate || today,
+              totalQty: String(target.totalQty ?? '100'),
+              usedQty: String(target.usedQty ?? '0'),
+              unit: target.unit || '次',
+              finished: Boolean(target.finished)
+            }
+          }, () => this.updatePreview());
+          return;
+        }
+      }
+      this.setData({
+        pageType,
+        today,
+        'form.icon': '🧴',
+        'form.purchaseDate': today
+      }, () => this.updatePreview());
+      return;
+    }
 
     if (isEdit) {
       const assets = wx.getStorageSync('assets') || [];
@@ -136,6 +182,24 @@ Page({
   },
 
   updatePreview() {
+    if (this.data.pageType === 'consumable') {
+      const f = this.data.form;
+      const stats = calculateConsumableStats({
+        price: Number(f.price) || 0,
+        totalQty: Number(f.totalQty) || 1,
+        usedQty: Number(f.usedQty) || 0,
+        purchaseDate: f.purchaseDate
+      });
+      this.setData({
+        preview: {
+          daysUsed: stats.daysUsed,
+          dailyCostText: stats.dailyCostText,
+          usagePercent: stats.usagePercent,
+          remainingQty: stats.remainingQty
+        }
+      });
+      return;
+    }
     const { price, incomes, purchaseDate, attachments } = this.data.form;
     const stats = calculateAssetStats({
       price: Number(price) || 0,
@@ -175,6 +239,14 @@ Page({
   onIncomeInput(e) {
     const value = sanitizeDecimalInput(e.detail.value);
     this.setData({ 'form.income': value }, () => this.updatePreview());
+  },
+
+  onConFieldInput(e) {
+    const { field } = e.currentTarget.dataset;
+    if (!field) return;
+    let value = e.detail.value;
+    if (field === 'totalQty' || field === 'usedQty') value = sanitizeDecimalInput(value);
+    this.setData({ [`form.${field}`]: value }, () => this.updatePreview());
   },
 
   onDateChange(e) {
@@ -283,23 +355,41 @@ Page({
       success: (res) => {
         const tempFilePath = res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath;
         if (!tempFilePath) return;
+        this.cropAndSaveIcon(tempFilePath);
+      }
+    });
+  },
 
-        const fs = wx.getFileSystemManager();
-        fs.saveFile({
-          tempFilePath,
-          success: (saved) => {
-            this.setData({
-              'form.iconType': 'image',
-              'form.icon': saved.savedFilePath
-            });
-          },
-          fail: () => {
-            this.setData({
-              'form.iconType': 'image',
-              'form.icon': tempFilePath
-            });
-          }
-        });
+  // 选图后裁剪（1:1），取消裁剪不更换图标；API 不可用回退原图
+  cropAndSaveIcon(src) {
+    const saveIcon = (filePath) => {
+      const fs = wx.getFileSystemManager();
+      fs.saveFile({
+        tempFilePath: filePath,
+        success: (saved) => {
+          this.setData({ 'form.iconType': 'image', 'form.icon': saved.savedFilePath });
+        },
+        fail: () => {
+          this.setData({ 'form.iconType': 'image', 'form.icon': filePath });
+        }
+      });
+    };
+    if (typeof wx.cropImage !== 'function') {
+      saveIcon(src);
+      return;
+    }
+    wx.cropImage({
+      src,
+      cropScale: '1:1',
+      success: (res) => {
+        if (res && res.tempFilePath) saveIcon(res.tempFilePath);
+      },
+      fail: (err) => {
+        const msg = (err && err.errMsg) || '';
+        // 用户取消裁剪：不更换图标
+        if (/cancel/i.test(msg)) return;
+        // 其他失败（如基础库不支持）：回退原图
+        saveIcon(src);
       }
     });
   },
@@ -370,6 +460,10 @@ Page({
   },
 
   onSave() {
+    if (this.data.pageType === 'consumable') {
+      this.onSaveConsumable();
+      return;
+    }
     const { isEdit, editId, form } = this.data;
     const name = form.name.trim();
     const price = Number(form.price);
@@ -435,7 +529,71 @@ Page({
     }, 400);
   },
 
+  onSaveConsumable() {
+    const { isEdit, editId, form, today } = this.data;
+    const name = form.name.trim();
+    const price = Number(form.price);
+    const totalQty = Number(form.totalQty);
+    const usedQty = Number(form.usedQty || 0);
+    if (!name) {
+      wx.showToast({ title: '请输入消耗品名称', icon: 'none' });
+      return;
+    }
+    if (!form.price || isNaN(price) || price < 0) {
+      wx.showToast({ title: '请输入有效金额', icon: 'none' });
+      return;
+    }
+    if (!totalQty || isNaN(totalQty) || totalQty <= 0) {
+      wx.showToast({ title: '总量须大于 0', icon: 'none' });
+      return;
+    }
+    if (!form.purchaseDate) {
+      wx.showToast({ title: '请选择购买日期', icon: 'none' });
+      return;
+    }
+    const stored = wx.getStorageSync('consumables');
+    const list = Array.isArray(stored) ? stored : [];
+    const clampedUsed = Math.min(totalQty, Math.max(0, isNaN(usedQty) ? 0 : usedQty));
+    const record = {
+      id: isEdit ? editId : `con_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      icon: form.icon || '🧴',
+      iconType: form.iconType || 'emoji',
+      price: Number(price.toFixed(2)),
+      totalQty,
+      usedQty: clampedUsed,
+      unit: (form.unit || '').trim() || '次',
+      purchaseDate: form.purchaseDate || today,
+      // 进度拉回不满时取消已用光标记；仍满则保留原标记
+      finished: clampedUsed >= totalQty ? Boolean(form.finished) : false,
+      updatedAt: Date.now()
+    };
+    const next = isEdit
+      ? list.map((item) => (item.id === editId ? { ...item, ...record } : item))
+      : [record, ...list];
+    wx.setStorageSync('consumables', next);
+    wx.showToast({ title: isEdit ? '已更新' : '已保存', icon: 'success', duration: 1200 });
+    setTimeout(() => wx.navigateBack(), 400);
+  },
+
   onDelete() {
+    if (this.data.pageType === 'consumable') {
+      const { editId, form } = this.data;
+      wx.showModal({
+        title: '确认删除',
+        content: `确定要删除消耗品「${form.name}」吗？`,
+        confirmColor: '#cf4a4a',
+        success: (res) => {
+          if (!res.confirm) return;
+          const stored = wx.getStorageSync('consumables');
+          const list = Array.isArray(stored) ? stored : [];
+          wx.setStorageSync('consumables', list.filter((item) => item.id !== editId));
+          wx.showToast({ title: '已删除', icon: 'success', duration: 1200 });
+          setTimeout(() => wx.navigateBack(), 400);
+        }
+      });
+      return;
+    }
     const { editId, form } = this.data;
     wx.showModal({
       title: '确认删除',
