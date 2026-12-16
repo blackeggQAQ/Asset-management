@@ -381,3 +381,13 @@
   border: 2rpx solid #f5d5d5;
   font-size: 28rpx;
 }
+
+.finished-badge {
+  margin-left: 12rpx;
+  font-size: 20rpx;
+  color: #fff;
+  background: #b0a696;
+  padding: 2rpx 14rpx;
+  border-radius: 999rpx;
+  vertical-align: middle;
+}
