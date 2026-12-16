@@ -380,6 +380,8 @@
           x="{{cropX}}"
           y="{{cropY}}"
           bindchange="onCropMove"
+          bindtouchend="onCropTouchEnd"
+          animation="{{false}}"
           bindscale="onCropScale"
         >
           <image class="crop-img" src="{{cropSrc}}" style="width: {{cropImgW}}px; height: {{cropImgH}}px;" mode="aspectFill" />
