@@ -107,6 +107,8 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
       dailyCost: netCost,
       dailyCostText: formatMoney(netCost),
       priceText: formatMoney(totalPrice),
+      purchasePriceText: formatMoney(basePrice + attachmentsTotal),
+      soldAmountText: formatMoney(soldAmount),
       isFuture: false
     };
   }
@@ -128,6 +130,8 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
     dailyCost,
     dailyCostText: formatMoney(dailyCost),
     priceText: formatMoney(totalPrice),
+    purchasePriceText: formatMoney(basePrice + attachmentsTotal),
+    soldAmountText: formatMoney(soldAmount),
     isFuture
   };
 }
