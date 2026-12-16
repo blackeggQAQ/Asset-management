@@ -94,7 +94,7 @@ Page({
 
         const padLeft = 54;
         const padRight = 18;
-        const padTop = 20;
+        const padTop = 34;
         const padBottom = 30;
         const chartW = width - padLeft - padRight;
         const chartH = height - padTop - padBottom;
@@ -172,16 +172,29 @@ Page({
         });
         ctx.stroke();
 
-        // 数据点（点数较少时全部绘制，较多时仅绘制首尾）
+        // 每日数据点 + 数值标记
+        ctx.font = '9px sans-serif';
+        ctx.textAlign = 'center';
         pts.forEach((p, idx) => {
-          if (pts.length > 15 && idx !== 0 && idx !== pts.length - 1) return;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+          ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
           ctx.fillStyle = '#ffffff';
           ctx.fill();
           ctx.strokeStyle = '#c68e3f';
           ctx.lineWidth = 2;
           ctx.stroke();
+          const v = series[idx][activeMetric] || 0;
+          const text = v >= 1000 ? v.toFixed(0) : v.toFixed(2);
+          // 上下交错标注，避免相邻数字重叠
+          const above = idx % 2 === 0;
+          ctx.fillStyle = '#6e5a3e';
+          ctx.textBaseline = above ? 'bottom' : 'top';
+          const ty = above ? Math.max(2, p.y - 6) : Math.min(height - 22, p.y + 6);
+          ctx.save();
+          ctx.translate(p.x, ty);
+          if (pts.length > 10) ctx.rotate(-Math.PI / 3);
+          ctx.fillText(text, 0, 0);
+          ctx.restore();
         });
 
         // X 轴首中尾日期
