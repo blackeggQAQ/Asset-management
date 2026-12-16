@@ -123,7 +123,7 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
       incomeText: formatMoney(income),
       dailyCost: netCost > 0 ? netCost : 0,
       dailyCostText: formatMoney(netCost > 0 ? netCost : 0),
-      priceText: formatMoney(totalPrice),
+      priceText: formatMoney(Math.max(0, totalPrice)),
       purchasePriceText: formatMoney(basePrice + attachmentsTotal),
       soldAmountText: formatMoney(soldAmount),
       isFuture: false
@@ -148,7 +148,7 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
     incomeText: formatMoney(income),
     dailyCost,
     dailyCostText: formatMoney(dailyCost),
-    priceText: formatMoney(totalPrice),
+    priceText: formatMoney(Math.max(0, totalPrice)),
     purchasePriceText: formatMoney(basePrice + attachmentsTotal),
     soldAmountText: formatMoney(soldAmount),
     isFuture
