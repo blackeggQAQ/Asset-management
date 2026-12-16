@@ -81,7 +81,7 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
     0
   );
   const soldAmount = asset.isSold ? Math.max(0, Number(asset.soldAmount) || 0) : 0;
-  const totalPrice = Math.max(0, basePrice + attachmentsTotal - soldAmount);
+  const totalPrice = basePrice + attachmentsTotal - soldAmount;
   const incomes = Array.isArray(asset.incomes) ? asset.incomes : null;
   const income = incomes
     ? incomes.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0)
@@ -116,7 +116,7 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
   const diffDays = Math.floor((today.getTime() - purchase.getTime()) / MS_PER_DAY);
   const isFuture = diffDays < 0;
   const daysUsed = isFuture ? 1 : diffDays + 1;
-  const dailyCost = netCost / daysUsed;
+  const dailyCost = netCost > 0 ? netCost / daysUsed : 0;
 
   return {
     daysUsed,
