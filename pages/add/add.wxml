@@ -188,23 +188,30 @@
       </view>
       <switch
         checked="{{form.isRetired}}"
-        color="#fa8c16"
+        color="#d4b078"
         data-field="isRetired"
         bindchange="onSwitchChange"
       />
     </view>
 
-    <view class="switch-row last">
+    <view class="switch-row {{form.isSold ? '' : 'last'}}">
       <view class="switch-info">
         <text class="switch-title">是否卖出</text>
         <text class="switch-desc">标记已转手或售出的资产</text>
       </view>
       <switch
         checked="{{form.isSold}}"
-        color="#52c41a"
+        color="#d4b078"
         data-field="isSold"
         bindchange="onSwitchChange"
       />
+    </view>
+    <view wx:if="{{form.isSold}}" class="switch-row last">
+      <view class="switch-info">
+        <text class="switch-title">卖出金额 (元)</text>
+        <text class="switch-desc">总金额和日均将减掉卖出金额重新计算</text>
+      </view>
+      <input class="sold-input" type="digit" placeholder="0.00" value="{{form.soldAmount}}" bindinput="onSoldAmountInput" />
     </view>
   </view>
 
