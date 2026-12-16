@@ -138,7 +138,7 @@ Page({
     let totalDailyCost = 0;
     filtered.forEach((item) => {
       if (item.includeInTotal) {
-        totalAmount += item.totalPrice || 0;
+        totalAmount += Math.max(0, item.totalPrice || 0);
       }
       if (item.includeInDaily) {
         totalDailyCost += item.dailyCost || 0;
