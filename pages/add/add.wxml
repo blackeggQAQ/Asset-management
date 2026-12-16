@@ -108,7 +108,8 @@
     <view class="form-item last">
       <text class="form-label">使用进度</text>
       <view class="progress-wrap">
-        <slider class="usage-slider" min="0" max="100" value="{{form.usedPercent}}" step="1" activeColor="#c68e3f" backgroundColor="#f5efe2" block-size="16" block-color="#9a6b2f" bindchanging="onConSlider" bindchange="onConSlider" />
+        <view wx:if="{{conDragging}}" class="slider-tooltip" style="left: {{form.usedPercent}}%;">{{form.usedPercent}}%</view>
+        <slider class="usage-slider" min="0" max="100" value="{{form.usedPercent}}" step="1" activeColor="#c68e3f" backgroundColor="#f5efe2" block-size="16" block-color="#9a6b2f" bindchanging="onConSliderChanging" bindchange="onConSliderChange" />
         <view class="progress-text-row">
           <text class="progress-used">已用 {{form.usedPercent}}%</text>
           <text class="progress-rem">剩余 {{100 - form.usedPercent}}%</text>
