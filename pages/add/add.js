@@ -421,10 +421,27 @@ Page({
     });
   },
 
+  // 把拖动边界精准限制在图片范围内：图片边缘不能越过裁剪框边缘
+  clampCrop() {
+    const c = this._crop;
+    const renderedW = c.dispW * c.scale;
+    const renderedH = c.dispH * c.scale;
+    const boxLeft = c.stageW + (c.stageW - c.box) / 2;
+    const boxTop = c.stageH + (c.stageH - c.box) / 2;
+    const maxX = boxLeft;
+    const minX = boxLeft + c.box - renderedW;
+    const maxY = boxTop;
+    const minY = boxTop + c.box - renderedH;
+    c.x = renderedW <= c.box ? boxLeft + (c.box - renderedW) / 2 : Math.min(maxX, Math.max(minX, c.x));
+    c.y = renderedH <= c.box ? boxTop + (c.box - renderedH) / 2 : Math.min(maxY, Math.max(minY, c.y));
+    this.setData({ cropX: c.x, cropY: c.y });
+  },
+
   onCropMove(e) {
     if (!this._crop) return;
     this._crop.x = e.detail.x;
     this._crop.y = e.detail.y;
+    this.clampCrop();
   },
 
   onCropScale(e) {
@@ -432,6 +449,7 @@ Page({
     this._crop.scale = e.detail.scale;
     this._crop.x = e.detail.x;
     this._crop.y = e.detail.y;
+    this.clampCrop();
   },
 
   onCropCancel() {
