@@ -41,6 +41,7 @@ Page({
     draggingPercent: 0,
     showConsumableModal: false,
     showFinishedModal: false,
+    showRestoreModal: false,
     finishedId: '',
     finishedName: '',
     isEditConsumable: false,
@@ -278,7 +279,7 @@ Page({
     const raw = Array.isArray(stored) ? stored : [];
 
     const next = raw.map((item) => {
-      if (item.id !== id) return item;
+      if (item.id !== id || item.finished) return item;
       const totalQty = Math.max(1, Number(item.totalQty) || 1);
       const nextUsed = Math.min(totalQty, Math.max(0, nextUsedVal));
       return { ...item, usedQty: nextUsed, finished: nextUsed >= totalQty ? item.finished : false, updatedAt: Date.now() };
@@ -301,7 +302,30 @@ Page({
   onEditConsumable(e) {
     const { id } = e.currentTarget.dataset;
     if (!id) return;
+    const target = this.data.displayAssets.find((item) => item.id === id);
+    if (target && target.finished) {
+      this.setData({ showRestoreModal: true, finishedId: id, finishedName: target.name || '该消耗品' });
+      return;
+    }
     wx.navigateTo({ url: `/pages/add/add?type=consumable&id=${encodeURIComponent(id)}` });
+  },
+
+  onRestoreNo() {
+    this.setData({ showRestoreModal: false });
+  },
+
+  onRestoreYes() {
+    const id = this.data.finishedId;
+    const stored = wx.getStorageSync('consumables');
+    const raw = Array.isArray(stored) ? stored : [];
+    const next = raw.map((item) => {
+      if (item.id !== id) return item;
+      const totalQty = Math.max(1, Number(item.totalQty) || 1);
+      const used99 = Math.max(0, Math.min(totalQty - 1, Math.floor(totalQty * 0.99)));
+      return { ...item, usedQty: used99, finished: false, finishedAt: null, updatedAt: Date.now() };
+    });
+    wx.setStorageSync('consumables', next);
+    this.setData({ showRestoreModal: false }, () => this.loadAssets());
   },
 
   onCloseConsumableModal() {
