@@ -387,9 +387,9 @@ Page({
       success: (info) => {
         const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
         const rpx = win.windowWidth / 750;
+        const stageW = win.windowWidth;
+        const stageH = 640 * rpx;
         const box = 480 * rpx;
-        const stageW = box;
-        const stageH = box;
         // 初始以 cover 方式填满裁剪框
         const ratio = Math.max(box / info.width, box / info.height);
         const dispW = info.width * ratio;
