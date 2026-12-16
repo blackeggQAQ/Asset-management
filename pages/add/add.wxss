@@ -483,3 +483,5 @@
 .crop-btn.cancel { background: #f5efe2; color: #8a7a63; }
 .crop-btn.confirm { background: linear-gradient(135deg, #d9b878, #c68e3f); color: #fff; }
 .crop-canvas { position: fixed; left: -9999px; top: -9999px; width: 300px; height: 300px; }
+
+.sold-input { width: 220rpx; text-align: right; background: #f7f1e3; border-radius: 16rpx; padding: 18rpx 22rpx; font-size: 30rpx; color: #3d3122; }
