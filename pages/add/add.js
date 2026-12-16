@@ -441,6 +441,10 @@ Page({
     if (!this._crop) return;
     this._crop.x = e.detail.x;
     this._crop.y = e.detail.y;
+  },
+
+  onCropTouchEnd() {
+    if (!this._crop) return;
     this.clampCrop();
   },
 
@@ -449,7 +453,6 @@ Page({
     this._crop.scale = e.detail.scale;
     this._crop.x = e.detail.x;
     this._crop.y = e.detail.y;
-    this.clampCrop();
   },
 
   onCropCancel() {
