@@ -456,3 +456,9 @@
   font-size: 28rpx;
   height: 84rpx;
 }
+
+.progress-wrap { position: relative; padding-top: 10rpx; }
+.usage-slider { margin: 0; }
+.progress-text-row { display: flex; justify-content: space-between; margin-top: 8rpx; }
+.progress-used { font-size: 24rpx; color: #6e6253; }
+.progress-rem { font-size: 24rpx; color: #9a6b2f; }
