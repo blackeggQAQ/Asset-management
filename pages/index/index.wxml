@@ -174,11 +174,11 @@
           <text class="daily-unit">/天</text>
         </view>
         <text wx:if="{{!item.isSold}}" class="total-price">购入价 ¥{{item.purchasePriceText}}</text>
-        <block wx:else>
+        <view wx:else class="price-lines">
           <text class="total-price">购入价 ¥{{item.purchasePriceText}}</text>
           <text class="total-price">卖出价 ¥{{item.soldAmountText}}</text>
           <text class="total-price total-cost">总花费 ¥{{item.priceText}}</text>
-        </block>
+        </view>
       </view>
       <view wx:if="{{item.isSold}}" class="finished-stamp"><text class="finished-stamp-text">已卖出</text></view>
     </view>
