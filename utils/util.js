@@ -98,12 +98,13 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
   const refDay = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
   const soldEffective = asset.isSold && (!endDate || refDay.getTime() >= endDate.getTime());
   const soldAmount = soldEffective ? Math.max(0, Number(asset.soldAmount) || 0) : 0;
-  const totalPrice = basePrice + attachmentsTotal - soldAmount;
+  // 卖出价高于购入价（含附加）时总花费只当 0，不出现负值
+  const totalPrice = Math.max(0, basePrice + attachmentsTotal - soldAmount);
   const incomes = Array.isArray(asset.incomes) ? asset.incomes : null;
   const income = incomes
     ? incomes.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0)
     : Math.max(0, Number(asset.income) || 0);
-  const netCost = totalPrice - income;
+  const netCost = Math.max(0, totalPrice - income);
   const purchase = parseLocalDate(asset.purchaseDate);
   const today = new Date(
     referenceDate.getFullYear(),
@@ -209,8 +210,8 @@ function calculateTrendSeries(assets = [], consumables = [], range = 30, referen
       const flags = normalizeAssetFlags(item);
       const stats = calculateAssetStats(item, d);
       if (flags.includeInTotal) totalAmount += Math.max(0, stats.totalPrice || 0);
-      const soldNegative = item.isSold && (Number(item.soldAmount) || 0) > (Number(item.price) || 0);
-      if (flags.includeInDaily && !soldNegative) dailyCost += Math.max(0, stats.dailyCost || 0);
+      // 卖出后总花费为 0 的资产 dailyCost 已为 0；卖出之前仍按正常资产计日均
+      if (flags.includeInDaily) dailyCost += Math.max(0, stats.dailyCost || 0);
     });
 
     conList.forEach((item) => {
