@@ -25,6 +25,8 @@ const INCOME_TYPES = [
   { id: 'other', name: '其他收益' }
 ];
 
+const CONSUMABLE_ICONS = ['🧴', '🧻', '🧼', '🪥', '☕', '🍵', '💊', '🔋'];
+
 /**
  * 将 Date 对象格式化为 YYYY-MM-DD
  * @param {Date} date
@@ -144,6 +146,137 @@ function normalizeAssetFlags(asset = {}) {
 }
 
 /**
+ * 计算指定天数范围内的资产总额与日均资产趋势序列（含固定资产与消耗品）
+ * @param {Array} assets - 固定资产列表
+ * @param {Array} consumables - 消耗品列表
+ * @param {number|string} range - 7 | 30 | 90 | 'all'
+ * @param {Date} [referenceDate] - 参考日期（默认为今天）
+ * @returns {Array<{date: string, label: string, totalAmount: number, dailyCost: number}>}
+ */
+function calculateTrendSeries(assets = [], consumables = [], range = 30, referenceDate = new Date()) {
+  const assetList = Array.isArray(assets) ? assets : [];
+  const conList = Array.isArray(consumables) ? consumables : [];
+  const today = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+
+  let totalDays = Number(range) || 30;
+  if (range === 'all') {
+    let earliest = today.getTime();
+    [...assetList, ...conList].forEach((item) => {
+      const d = parseLocalDate(item.purchaseDate);
+      if (d && d.getTime() < earliest) {
+        earliest = d.getTime();
+      }
+    });
+    const diff = Math.floor((today.getTime() - earliest) / MS_PER_DAY) + 1;
+    totalDays = Math.max(7, diff);
+  }
+
+  const calcAtDate = (d) => {
+    let totalAmount = 0;
+    let dailyCost = 0;
+
+    assetList.forEach((item) => {
+      const purchase = parseLocalDate(item.purchaseDate);
+      if (!purchase || purchase.getTime() > d.getTime()) return;
+      const flags = normalizeAssetFlags(item);
+      const stats = calculateAssetStats(item, d);
+      if (flags.includeInTotal) totalAmount += stats.totalPrice || 0;
+      if (flags.includeInDaily) dailyCost += stats.dailyCost || 0;
+    });
+
+    conList.forEach((item) => {
+      const purchase = parseLocalDate(item.purchaseDate);
+      if (!purchase || purchase.getTime() > d.getTime()) return;
+      const price = Math.max(0, Number(item.price) || 0);
+      const stats = calculateConsumableStats(item, d);
+      totalAmount += price;
+      dailyCost += stats.dailyCost || 0;
+    });
+
+    return { totalAmount, dailyCost };
+  };
+
+  // 控制采样点数在 30 个以内，保证小屏渲染清晰
+  const maxPoints = 30;
+  const step = totalDays > maxPoints ? Math.ceil(totalDays / maxPoints) : 1;
+  const points = [];
+
+  for (let offset = totalDays - 1; offset >= 0; offset -= step) {
+    const d = new Date(today.getTime() - offset * MS_PER_DAY);
+    const dateStr = formatDate(d);
+    const { totalAmount, dailyCost } = calcAtDate(d);
+
+    points.push({
+      date: dateStr,
+      label: dateStr.slice(5),
+      totalAmount: Number(totalAmount.toFixed(2)),
+      dailyCost: Number(dailyCost.toFixed(2))
+    });
+  }
+
+  // 确保最后一个点一定是今天
+  const todayStr = formatDate(today);
+  if (points.length === 0 || points[points.length - 1].date !== todayStr) {
+    const { totalAmount, dailyCost } = calcAtDate(today);
+    points.push({
+      date: todayStr,
+      label: todayStr.slice(5),
+      totalAmount: Number(totalAmount.toFixed(2)),
+      dailyCost: Number(dailyCost.toFixed(2))
+    });
+  }
+
+  return points;
+}
+
+/**
+ * 计算消耗品用量统计
+ * @param {Object} item - { price, totalQty, usedQty, purchaseDate }
+ * @param {Date} [referenceDate]
+ * @returns {Object}
+ */
+function calculateConsumableStats(item, referenceDate = new Date()) {
+  const price = Math.max(0, Number(item.price) || 0);
+  const totalQty = Math.max(1, Number(item.totalQty) || 1);
+  const usedQty = Math.min(totalQty, Math.max(0, Number(item.usedQty) || 0));
+  const remainingQty = Math.max(0, totalQty - usedQty);
+  const usagePercent = Math.min(100, Math.round((usedQty / totalQty) * 100));
+  const unitCost = price / totalQty;
+
+  const purchase = parseLocalDate(item.purchaseDate);
+  const today = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate()
+  );
+  const diffDays = purchase ? Math.floor((today.getTime() - purchase.getTime()) / MS_PER_DAY) : 0;
+  const daysUsed = diffDays < 0 ? 1 : diffDays + 1;
+  const dailyUsage = usedQty / daysUsed;
+  const estDaysLeft = dailyUsage > 0 ? Math.ceil(remainingQty / dailyUsage) : null;
+  const usedAmount = price * (usedQty / totalQty);
+  const dailyCost = usedAmount / daysUsed;
+
+  return {
+    totalQty,
+    usedQty,
+    remainingQty,
+    usagePercent,
+    unitCostText: formatMoney(unitCost),
+    priceText: formatMoney(price),
+    usedAmount,
+    dailyCost,
+    dailyCostText: formatMoney(dailyCost),
+    daysUsed,
+    dailyUsageText: dailyUsage.toFixed(1),
+    estDaysLeft
+  };
+}
+
+/**
  * 根据分类 ID 获取分类元数据
  * @param {string} categoryId
  * @returns {Object}
@@ -156,10 +289,13 @@ module.exports = {
   CATEGORIES,
   DEFAULT_ICONS,
   INCOME_TYPES,
+  CONSUMABLE_ICONS,
   formatDate,
   parseLocalDate,
   formatMoney,
   calculateAssetStats,
   normalizeAssetFlags,
+  calculateTrendSeries,
+  calculateConsumableStats,
   getCategoryInfo
 };

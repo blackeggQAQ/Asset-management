@@ -1,0 +1,156 @@
+/** pages/trend/trend.wxss **/
+.trend-summary {
+  background: linear-gradient(135deg, #f6ebd4 0%, #ede0c4 100%);
+  border-radius: 28rpx;
+  padding: 34rpx 32rpx;
+  color: #3d3122;
+  display: flex;
+  align-items: center;
+  margin-bottom: 26rpx;
+  border: 1rpx solid rgba(140, 115, 75, 0.12);
+  box-shadow: 0 16rpx 36rpx rgba(140, 115, 75, 0.18);
+}
+
+.summary-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.summary-divider {
+  width: 2rpx;
+  height: 60rpx;
+  background: rgba(61, 49, 34, 0.14);
+  margin: 0 24rpx;
+}
+
+.summary-label {
+  font-size: 24rpx;
+  opacity: 0.8;
+  margin-bottom: 8rpx;
+}
+
+.summary-num {
+  font-size: 38rpx;
+  font-weight: 700;
+}
+
+.summary-num.highlight {
+  color: #9a6b2f;
+}
+
+.chart-card {
+  padding: 26rpx 24rpx;
+}
+
+.chart-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+
+.metric-tabs {
+  display: flex;
+  background: #f7f2e7;
+  border-radius: 999rpx;
+  padding: 4rpx;
+}
+
+.metric-tab {
+  padding: 10rpx 22rpx;
+  font-size: 24rpx;
+  color: #6e6253;
+  border-radius: 999rpx;
+}
+
+.metric-tab.active {
+  background: #ffffff;
+  color: #9a6b2f;
+  font-weight: 600;
+  box-shadow: 0 2rpx 8rpx rgba(140, 115, 75, 0.12);
+}
+
+.range-tabs {
+  display: flex;
+  gap: 10rpx;
+}
+
+.range-tab {
+  padding: 8rpx 16rpx;
+  font-size: 22rpx;
+  color: #6e6253;
+  background: #f7f2e7;
+  border-radius: 10rpx;
+}
+
+.range-tab.active {
+  background: #efe0c1;
+  color: #3d3122;
+  font-weight: 600;
+}
+
+.trend-canvas {
+  width: 100%;
+  height: 400rpx;
+}
+
+.detail-card {
+  padding: 26rpx 28rpx;
+}
+
+.detail-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 18rpx;
+}
+
+.detail-title {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: #3d3122;
+}
+
+.detail-sub {
+  font-size: 22rpx;
+  color: #8c7d6b;
+}
+
+.detail-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f5efe2;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.detail-date {
+  font-size: 26rpx;
+  color: #3d3122;
+  font-weight: 500;
+}
+
+.detail-values {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4rpx;
+}
+
+.detail-total {
+  font-size: 26rpx;
+  color: #3d3122;
+  font-weight: 600;
+}
+
+.detail-daily {
+  font-size: 22rpx;
+  color: #9a6b2f;
+}

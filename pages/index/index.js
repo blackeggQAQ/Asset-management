@@ -1,8 +1,11 @@
 // pages/index/index.js
 const {
   CATEGORIES,
+  CONSUMABLE_ICONS,
+  formatDate,
   formatMoney,
   calculateAssetStats,
+  calculateConsumableStats,
   normalizeAssetFlags,
   getCategoryInfo
 } = require('../../utils/util');
@@ -16,20 +19,45 @@ const SORT_OPTIONS = [
 
 Page({
   data: {
-    categories: [{ id: 'all', name: '全部', icon: '📋' }, ...CATEGORIES],
+    categories: [
+      { id: 'all', name: '全部', icon: '📋' },
+      { id: 'consumable', name: '消耗品', icon: '🧴' },
+      ...CATEGORIES
+    ],
     activeCategory: 'all',
     sortOptions: SORT_OPTIONS,
     sortIndex: 0,
-    rawAssets: [],
+    rawItems: [],
     displayAssets: [],
     summary: {
       totalAmount: '0.00',
       totalDailyCost: '0.00',
       count: 0
+    },
+    // 消耗品弹窗与拖拽状态
+    consumableIcons: CONSUMABLE_ICONS,
+    today: '',
+    draggingId: '',
+    draggingPercent: 0,
+    showConsumableModal: false,
+    isEditConsumable: false,
+    editConsumableId: '',
+    conDragging: false,
+    conDraggingPercent: 0,
+    conUsedPercent: 0,
+    conForm: {
+      name: '',
+      icon: '🧴',
+      price: '',
+      totalQty: '100',
+      usedQty: '0',
+      unit: '次',
+      purchaseDate: ''
     }
   },
 
   onShow() {
+    this.setData({ today: formatDate(new Date()) });
     this.loadAssets();
   },
 
@@ -39,11 +67,13 @@ Page({
   },
 
   loadAssets() {
-    const stored = wx.getStorageSync('assets');
-    const rawAssets = Array.isArray(stored) ? stored : [];
+    const storedAssets = wx.getStorageSync('assets');
+    const rawAssets = Array.isArray(storedAssets) ? storedAssets : [];
+    const storedConsumables = wx.getStorageSync('consumables');
+    const rawConsumables = Array.isArray(storedConsumables) ? storedConsumables : [];
     const now = new Date();
 
-    const enriched = rawAssets.map((item) => {
+    const enrichedAssets = rawAssets.map((item) => {
       const stats = calculateAssetStats(item, now);
       const flags = normalizeAssetFlags(item);
       const catInfo = getCategoryInfo(item.category);
@@ -51,6 +81,7 @@ Page({
         ...item,
         ...stats,
         ...flags,
+        itemType: 'asset',
         iconType: item.iconType || 'emoji',
         icon: item.icon || catInfo.icon,
         hasIncome: (Number(item.income) || 0) > 0,
@@ -60,18 +91,33 @@ Page({
       };
     });
 
-    this.setData({ rawAssets: enriched }, () => {
+    const enrichedConsumables = rawConsumables.map((item) => {
+      const stats = calculateConsumableStats(item, now);
+      const price = Math.max(0, Number(item.price) || 0);
+      return {
+        ...item,
+        ...stats,
+        itemType: 'consumable',
+        category: 'consumable',
+        totalPrice: price,
+        includeInTotal: true,
+        includeInDaily: true,
+        unit: item.unit || '次'
+      };
+    });
+
+    this.setData({ rawItems: [...enrichedAssets, ...enrichedConsumables] }, () => {
       this.applyFilterAndSort();
     });
   },
 
   applyFilterAndSort() {
-    const { rawAssets, activeCategory, sortOptions, sortIndex } = this.data;
+    const { rawItems, activeCategory, sortOptions, sortIndex } = this.data;
 
     const filtered =
       activeCategory === 'all'
-        ? [...rawAssets]
-        : rawAssets.filter((item) => item.category === activeCategory);
+        ? [...rawItems]
+        : rawItems.filter((item) => item.category === activeCategory);
 
     const sortKey = sortOptions[sortIndex].key;
     filtered.sort((a, b) => {
@@ -123,10 +169,232 @@ Page({
     });
   },
 
+  onOpenTrend() {
+    wx.navigateTo({
+      url: '/pages/trend/trend'
+    });
+  },
+
+  onOpenConsumable() {
+    wx.navigateTo({
+      url: '/pages/consumable/consumable'
+    });
+  },
+
   onEditAsset(e) {
     const { id } = e.currentTarget.dataset;
     wx.navigateTo({
       url: `/pages/add/add?id=${encodeURIComponent(id)}`
+    });
+  },
+
+  // 消耗品快捷操作与弹窗
+  onStopPropagation() {},
+
+  onQuickAdjust(e) {
+    const { id, delta } = e.currentTarget.dataset;
+    const step = Number(delta) || 0;
+    const stored = wx.getStorageSync('consumables');
+    const raw = Array.isArray(stored) ? stored : [];
+
+    const next = raw.map((item) => {
+      if (item.id !== id) return item;
+      const totalQty = Math.max(1, Number(item.totalQty) || 1);
+      const currentUsed = Math.max(0, Number(item.usedQty) || 0);
+      const nextUsed = Math.min(totalQty, Math.max(0, currentUsed + step));
+      return { ...item, usedQty: nextUsed, updatedAt: Date.now() };
+    });
+
+    wx.setStorageSync('consumables', next);
+    this.loadAssets();
+  },
+
+  onSliderChanging(e) {
+    const { id } = e.currentTarget.dataset;
+    const val = Number(e.detail.value) || 0;
+    const target = this.data.displayAssets.find((item) => item.id === id);
+    const totalQty = target ? Math.max(1, Number(target.totalQty) || 1) : 100;
+    const percent = Math.min(100, Math.max(0, Math.round((val / totalQty) * 100)));
+    this.setData({ draggingId: id, draggingPercent: percent });
+  },
+
+  onSliderChange(e) {
+    const { id } = e.currentTarget.dataset;
+    const nextUsedVal = Number(e.detail.value) || 0;
+    const stored = wx.getStorageSync('consumables');
+    const raw = Array.isArray(stored) ? stored : [];
+
+    const next = raw.map((item) => {
+      if (item.id !== id) return item;
+      const totalQty = Math.max(1, Number(item.totalQty) || 1);
+      const nextUsed = Math.min(totalQty, Math.max(0, nextUsedVal));
+      return { ...item, usedQty: nextUsed, updatedAt: Date.now() };
+    });
+
+    wx.setStorageSync('consumables', next);
+    this.setData({ draggingId: '' }, () => this.loadAssets());
+  },
+
+  onAddConsumable() {
+    const today = this.data.today || formatDate(new Date());
+    this.setData({
+      showConsumableModal: true,
+      isEditConsumable: false,
+      editConsumableId: '',
+      conDragging: false,
+      conUsedPercent: 0,
+      conForm: {
+        name: '',
+        icon: '🧴',
+        price: '',
+        totalQty: '100',
+        usedQty: '0',
+        unit: '次',
+        purchaseDate: today
+      }
+    });
+  },
+
+  onEditConsumable(e) {
+    const { id } = e.currentTarget.dataset;
+    const target = this.data.displayAssets.find((item) => item.id === id);
+    if (!target) return;
+    const totalQty = Math.max(1, Number(target.totalQty) || 100);
+    const usedQty = Math.min(totalQty, Math.max(0, Number(target.usedQty) || 0));
+    this.setData({
+      showConsumableModal: true,
+      isEditConsumable: true,
+      editConsumableId: target.id,
+      conDragging: false,
+      conUsedPercent: Math.round((usedQty / totalQty) * 100),
+      conForm: {
+        name: target.name || '',
+        icon: target.icon || '🧴',
+        price: String(target.price ?? ''),
+        totalQty: String(totalQty),
+        usedQty: String(usedQty),
+        unit: target.unit || '次',
+        purchaseDate: target.purchaseDate || this.data.today
+      }
+    });
+  },
+
+  onCloseConsumableModal() {
+    this.setData({ showConsumableModal: false, conDragging: false });
+  },
+
+  onConFieldInput(e) {
+    const { field } = e.currentTarget.dataset;
+    if (!field) return;
+    this.setData({ [`conForm.${field}`]: e.detail.value }, () => {
+      if (field === 'totalQty') {
+        const total = Math.max(1, Number(this.data.conForm.totalQty) || 1);
+        const used = Math.min(total, Math.max(0, Number(this.data.conForm.usedQty) || 0));
+        this.setData({
+          'conForm.usedQty': String(used),
+          conUsedPercent: Math.round((used / total) * 100)
+        });
+      }
+    });
+  },
+
+  onConSliderChanging(e) {
+    const val = Number(e.detail.value) || 0;
+    const total = Math.max(1, Number(this.data.conForm.totalQty) || 100);
+    const percent = Math.min(100, Math.max(0, Math.round((val / total) * 100)));
+    this.setData({
+      conDragging: true,
+      conDraggingPercent: percent,
+      'conForm.usedQty': String(val),
+      conUsedPercent: percent
+    });
+  },
+
+  onConSliderChange(e) {
+    const val = Number(e.detail.value) || 0;
+    const total = Math.max(1, Number(this.data.conForm.totalQty) || 100);
+    const used = Math.min(total, Math.max(0, val));
+    this.setData({
+      conDragging: false,
+      'conForm.usedQty': String(used),
+      conUsedPercent: Math.round((used / total) * 100)
+    });
+  },
+
+  onConQuickAdjust(e) {
+    const step = Number(e.currentTarget.dataset.delta) || 0;
+    const total = Math.max(1, Number(this.data.conForm.totalQty) || 100);
+    const current = Math.max(0, Number(this.data.conForm.usedQty) || 0);
+    const nextUsed = Math.min(total, Math.max(0, current + step));
+    this.setData({
+      'conForm.usedQty': String(nextUsed),
+      conUsedPercent: Math.round((nextUsed / total) * 100)
+    });
+  },
+
+  onConSelectIcon(e) {
+    const { icon } = e.currentTarget.dataset;
+    this.setData({ 'conForm.icon': icon });
+  },
+
+  onConDateChange(e) {
+    this.setData({ 'conForm.purchaseDate': e.detail.value });
+  },
+
+  onSaveConsumable() {
+    const { isEditConsumable, editConsumableId, conForm, today } = this.data;
+    const name = conForm.name.trim();
+    const price = Number(conForm.price);
+    const totalQty = 100;
+    const usedQty = Number(conForm.usedQty || 0);
+
+    if (!name) {
+      wx.showToast({ title: '请输入消耗品名称', icon: 'none' });
+      return;
+    }
+    if (!conForm.price || isNaN(price) || price < 0) {
+      wx.showToast({ title: '请输入有效金额', icon: 'none' });
+      return;
+    }
+
+    const stored = wx.getStorageSync('consumables');
+    const raw = Array.isArray(stored) ? stored : [];
+
+    const record = {
+      id: isEditConsumable ? editConsumableId : `con_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      name,
+      icon: conForm.icon || '🧴',
+      price: Number(price.toFixed(2)),
+      totalQty,
+      usedQty: Math.min(totalQty, Math.max(0, isNaN(usedQty) ? 0 : usedQty)),
+      purchaseDate: conForm.purchaseDate || today,
+      updatedAt: Date.now()
+    };
+
+    const next = isEditConsumable
+      ? raw.map((item) => (item.id === editConsumableId ? { ...item, ...record } : item))
+      : [record, ...raw];
+
+    wx.setStorageSync('consumables', next);
+    this.setData({ showConsumableModal: false }, () => this.loadAssets());
+  },
+
+  onDeleteConsumable() {
+    const { editConsumableId, conForm } = this.data;
+    wx.showModal({
+      title: '确认删除',
+      content: `确定要删除消耗品「${conForm.name}」吗？`,
+      confirmColor: '#cf4a4a',
+      success: (res) => {
+        if (!res.confirm) return;
+        const stored = wx.getStorageSync('consumables');
+        const raw = Array.isArray(stored) ? stored : [];
+        wx.setStorageSync(
+          'consumables',
+          raw.filter((item) => item.id !== editConsumableId)
+        );
+        this.setData({ showConsumableModal: false }, () => this.loadAssets());
+      }
     });
   }
 });

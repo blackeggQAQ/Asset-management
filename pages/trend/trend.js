@@ -1,0 +1,206 @@
+// pages/trend/trend.js
+const {
+  formatMoney,
+  calculateTrendSeries
+} = require('../../utils/util');
+
+const RANGE_OPTIONS = [
+  { key: 7, label: '近7天' },
+  { key: 30, label: '近30天' },
+  { key: 90, label: '近90天' },
+  { key: 'all', label: '全部' }
+];
+
+Page({
+  data: {
+    rangeOptions: RANGE_OPTIONS,
+    activeRange: 30,
+    activeMetric: 'totalAmount', // 'totalAmount' | 'dailyCost'
+    currentTotal: '0.00',
+    currentDaily: '0.00',
+    series: [],
+    displayRecords: []
+  },
+
+  onShow() {
+    this.refreshTrend();
+  },
+
+  onSelectRange(e) {
+    const { key } = e.currentTarget.dataset;
+    const activeRange = key === 'all' ? 'all' : Number(key);
+    this.setData({ activeRange }, () => {
+      this.refreshTrend();
+    });
+  },
+
+  onSelectMetric(e) {
+    const { metric } = e.currentTarget.dataset;
+    if (!metric || metric === this.data.activeMetric) return;
+    this.setData({ activeMetric: metric }, () => {
+      this.drawChart();
+    });
+  },
+
+  refreshTrend() {
+    const storedAssets = wx.getStorageSync('assets');
+    const assets = Array.isArray(storedAssets) ? storedAssets : [];
+    const storedConsumables = wx.getStorageSync('consumables');
+    const consumables = Array.isArray(storedConsumables) ? storedConsumables : [];
+    const series = calculateTrendSeries(assets, consumables, this.data.activeRange, new Date());
+
+    const latest = series.length > 0 ? series[series.length - 1] : { totalAmount: 0, dailyCost: 0 };
+    const displayRecords = [...series]
+      .reverse()
+      .map((item) => ({
+        ...item,
+        totalText: formatMoney(item.totalAmount),
+        dailyText: formatMoney(item.dailyCost)
+      }));
+
+    this.setData(
+      {
+        series,
+        displayRecords,
+        currentTotal: formatMoney(latest.totalAmount),
+        currentDaily: formatMoney(latest.dailyCost)
+      },
+      () => {
+        this.drawChart();
+      }
+    );
+  },
+
+  drawChart() {
+    const { series, activeMetric } = this.data;
+    if (!series || series.length === 0) return;
+
+    const query = wx.createSelectorQuery();
+    query
+      .select('#trendCanvas')
+      .fields({ node: true, size: true })
+      .exec((res) => {
+        if (!res || !res[0] || !res[0].node) return;
+        const canvas = res[0].node;
+        const ctx = canvas.getContext('2d');
+        const width = res[0].width;
+        const height = res[0].height;
+        const dpr = (wx.getWindowInfo && wx.getWindowInfo().pixelRatio) || 2;
+
+        canvas.width = width * dpr;
+        canvas.height = height * dpr;
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const padLeft = 54;
+        const padRight = 18;
+        const padTop = 20;
+        const padBottom = 30;
+        const chartW = width - padLeft - padRight;
+        const chartH = height - padTop - padBottom;
+
+        const values = series.map((item) => item[activeMetric] || 0);
+        let minVal = Math.min(...values);
+        let maxVal = Math.max(...values);
+        if (maxVal === minVal) {
+          maxVal = minVal === 0 ? 100 : minVal * 1.2;
+          minVal = Math.max(0, minVal * 0.8);
+        } else {
+          const span = maxVal - minVal;
+          minVal = Math.max(0, minVal - span * 0.1);
+          maxVal = maxVal + span * 0.1;
+        }
+
+        // 绘制水平网格线与 Y 轴刻度
+        ctx.strokeStyle = '#efe7d6';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#8c7d6b';
+        ctx.font = '10px sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+
+        const gridCount = 4;
+        for (let i = 0; i <= gridCount; i++) {
+          const ratio = i / gridCount;
+          const y = padTop + chartH * (1 - ratio);
+          const val = minVal + (maxVal - minVal) * ratio;
+
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.moveTo(padLeft, y);
+          ctx.lineTo(padLeft + chartW, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          const label = val >= 1000 ? `${(val / 1000).toFixed(1)}k` : val.toFixed(0);
+          ctx.fillText(label, padLeft - 8, y);
+        }
+
+        // 计算坐标点
+        const pts = series.map((item, idx) => {
+          const x =
+            series.length === 1
+              ? padLeft + chartW / 2
+              : padLeft + (chartW * idx) / (series.length - 1);
+          const norm = (item[activeMetric] - minVal) / (maxVal - minVal);
+          const y = padTop + chartH * (1 - norm);
+          return { x, y };
+        });
+
+        // 渐变填充区域
+        const grad = ctx.createLinearGradient(0, padTop, 0, padTop + chartH);
+        grad.addColorStop(0, 'rgba(198, 142, 63, 0.28)');
+        grad.addColorStop(1, 'rgba(198, 142, 63, 0.02)');
+
+        ctx.beginPath();
+        ctx.moveTo(pts[0].x, padTop + chartH);
+        pts.forEach((p) => ctx.lineTo(p.x, p.y));
+        ctx.lineTo(pts[pts.length - 1].x, padTop + chartH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // 折线
+        ctx.beginPath();
+        ctx.strokeStyle = '#c68e3f';
+        ctx.lineWidth = 2.5;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        pts.forEach((p, idx) => {
+          if (idx === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        });
+        ctx.stroke();
+
+        // 数据点（点数较少时全部绘制，较多时仅绘制首尾）
+        pts.forEach((p, idx) => {
+          if (pts.length > 15 && idx !== 0 && idx !== pts.length - 1) return;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#c68e3f';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // X 轴首中尾日期
+        ctx.fillStyle = '#8c7d6b';
+        ctx.font = '10px sans-serif';
+        ctx.textBaseline = 'top';
+        const labelY = padTop + chartH + 8;
+
+        ctx.textAlign = 'left';
+        ctx.fillText(series[0].label, padLeft, labelY);
+
+        if (series.length > 2) {
+          const midIdx = Math.floor(series.length / 2);
+          ctx.textAlign = 'center';
+          ctx.fillText(series[midIdx].label, pts[midIdx].x, labelY);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.fillText(series[series.length - 1].label, padLeft + chartW, labelY);
+      });
+  }
+});

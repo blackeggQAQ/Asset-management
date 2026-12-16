@@ -4,7 +4,10 @@
   <view class="summary-card">
     <view class="summary-header">
       <text class="summary-title">资产总览</text>
-      <text class="summary-count">共 {{summary.count}} 件资产</text>
+      <view class="summary-header-right">
+        <text class="trend-entry" bindtap="onOpenTrend">📈 趋势统计 ▸</text>
+        <text class="summary-count">共 {{summary.count}} 件</text>
+      </view>
     </view>
 
     <view class="summary-metrics">
@@ -51,15 +54,85 @@
     </picker>
   </view>
 
-  <!-- 资产列表 -->
+  <!-- 资产与消耗品列表 -->
   <view wx:if="{{displayAssets.length > 0}}" class="asset-list">
-    <view
-      wx:for="{{displayAssets}}"
-      wx:key="id"
-      class="card asset-card"
-      data-id="{{item.id}}"
-      bindtap="onEditAsset"
-    >
+    <block wx:for="{{displayAssets}}" wx:key="id">
+      <!-- 消耗品卡片 -->
+      <view
+        wx:if="{{item.itemType === 'consumable'}}"
+        class="card con-card"
+        data-id="{{item.id}}"
+        bindtap="onEditConsumable"
+      >
+        <view class="con-top">
+          <view class="con-left">
+            <view class="con-icon-box">
+              <text class="con-icon">{{item.icon}}</text>
+            </view>
+            <view class="con-title-wrap">
+              <view class="asset-name-row">
+                <text class="con-name">{{item.name}}</text>
+                <text class="asset-tag con-tag">消耗品</text>
+              </view>
+              <text class="con-sub">购买于 {{item.purchaseDate}} · 已使用 {{item.daysUsed}} 天</text>
+            </view>
+          </view>
+          <view class="asset-right">
+            <view class="daily-cost">
+              <text class="daily-symbol">¥</text>
+              <text class="daily-num">{{item.dailyCostText}}</text>
+              <text class="daily-unit">/天</text>
+            </view>
+            <text class="total-price">总价 ¥{{item.priceText}}</text>
+          </view>
+        </view>
+
+        <view class="progress-wrap" catchtap="onStopPropagation">
+          <view
+            wx:if="{{draggingId === item.id}}"
+            class="slider-tooltip"
+            style="left: {{draggingPercent}}%;"
+          >
+            {{draggingPercent}}%
+          </view>
+          <slider
+            class="usage-slider"
+            min="0"
+            max="{{item.totalQty}}"
+            value="{{item.usedQty}}"
+            step="1"
+            activeColor="#c68e3f"
+            backgroundColor="#f5efe2"
+            block-size="16"
+            block-color="#9a6b2f"
+            data-id="{{item.id}}"
+            bindchanging="onSliderChanging"
+            bindchange="onSliderChange"
+          />
+          <view class="progress-text-row">
+            <text class="progress-used">已用 {{item.usagePercent}}%</text>
+            <text class="progress-rem">剩余 {{100 - item.usagePercent}}%</text>
+          </view>
+        </view>
+
+        <view class="con-bottom">
+          <text class="usage-rate">
+            日均消耗 {{item.dailyUsageText}}%/天{{item.estDaysLeft !== null ? ' · 预计可用 ' + item.estDaysLeft + ' 天' : ''}}
+          </text>
+          <view class="quick-actions" catchtap="onStopPropagation">
+            <view class="quick-btn minus" data-id="{{item.id}}" data-delta="-1" bindtap="onQuickAdjust">-1</view>
+            <view class="quick-btn plus" data-id="{{item.id}}" data-delta="1" bindtap="onQuickAdjust">+1 使用</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 固定资产卡片 -->
+      <view
+        wx:else
+        class="card asset-card"
+        data-id="{{item.id}}"
+        bindtap="onEditAsset"
+      >
       <view class="asset-left">
         <view class="asset-icon-wrap" style="background-color: {{item.categoryColor}}15;">
           <image
@@ -101,6 +174,7 @@
         <text class="total-price">总价 ¥{{item.priceText}}</text>
       </view>
     </view>
+    </block>
   </view>
 
   <!-- 空状态 -->
@@ -111,8 +185,92 @@
     <button class="empty-btn" bindtap="onAddAsset">记一笔资产</button>
   </view>
 
-  <!-- 底部悬浮添加按钮 -->
+  <!-- 底部悬浮双按钮：固定资产 / 消耗品 -->
   <view class="fab-wrap">
-    <button class="fab-btn" bindtap="onAddAsset">+ 添加资产</button>
+    <button class="fab-btn" bindtap="onAddAsset">+ 固定资产</button>
+    <button class="fab-btn fab-con" bindtap="onAddConsumable">+ 消耗品</button>
+  </view>
+
+  <!-- 消耗品添加 / 编辑弹窗 -->
+  <view wx:if="{{showConsumableModal}}" class="modal-mask" bindtap="onCloseConsumableModal">
+    <view class="modal-sheet" catchtap="onStopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">{{isEditConsumable ? '编辑消耗品' : '添加消耗品'}}</text>
+        <text class="modal-close" bindtap="onCloseConsumableModal">取消</text>
+      </view>
+
+      <scroll-view class="modal-body" scroll-y="true">
+        <view class="icon-row">
+          <view
+            wx:for="{{consumableIcons}}"
+            wx:key="*this"
+            class="icon-chip {{conForm.icon === item ? 'active' : ''}}"
+            data-icon="{{item}}"
+            bindtap="onConSelectIcon"
+          >
+            {{item}}
+          </view>
+        </view>
+
+        <input
+          class="m-input"
+          placeholder="名称（如：洗面奶、挂耳咖啡）"
+          maxlength="30"
+          value="{{conForm.name}}"
+          data-field="name"
+          bindinput="onConFieldInput"
+        />
+
+        <view class="m-row">
+          <input
+            class="m-input m-half"
+            type="digit"
+            placeholder="购买金额 (元)"
+            value="{{conForm.price}}"
+            data-field="price"
+            bindinput="onConFieldInput"
+          />
+          <picker mode="date" value="{{conForm.purchaseDate}}" end="{{today}}" bindchange="onConDateChange">
+            <view class="m-date">{{conForm.purchaseDate}}</view>
+          </picker>
+        </view>
+
+        <!-- 弹窗内：已用量滑块与 +1/-1 -->
+        <view class="m-usage-box">
+          <view class="m-usage-head">
+            <text class="m-usage-title">当前已用量：{{conUsedPercent}}%</text>
+            <view class="quick-actions">
+              <view class="quick-btn minus" data-delta="-1" bindtap="onConQuickAdjust">-1</view>
+              <view class="quick-btn plus" data-delta="1" bindtap="onConQuickAdjust">+1 使用</view>
+            </view>
+          </view>
+          <view class="progress-wrap">
+            <view
+              wx:if="{{conDragging}}"
+              class="slider-tooltip"
+              style="left: {{conDraggingPercent}}%;"
+            >
+              {{conDraggingPercent}}%
+            </view>
+            <slider
+              class="usage-slider"
+              min="0"
+              max="100"
+              value="{{conForm.usedQty}}"
+              step="1"
+              activeColor="#c68e3f"
+              backgroundColor="#efe7d6"
+              block-size="16"
+              block-color="#9a6b2f"
+              bindchanging="onConSliderChanging"
+              bindchange="onConSliderChange"
+            />
+          </view>
+        </view>
+
+        <button class="m-save-btn" bindtap="onSaveConsumable">{{isEditConsumable ? '保存修改' : '保存消耗品'}}</button>
+        <button wx:if="{{isEditConsumable}}" class="m-del-btn" bindtap="onDeleteConsumable">删除该消耗品</button>
+      </scroll-view>
+    </view>
   </view>
 </view>

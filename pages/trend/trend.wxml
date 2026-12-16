@@ -1,0 +1,71 @@
+<!-- pages/trend/trend.wxml -->
+<view class="container">
+  <!-- 实时数据看板 -->
+  <view class="trend-summary">
+    <view class="summary-col">
+      <text class="summary-label">实时资产总额 (元)</text>
+      <text class="summary-num">¥{{currentTotal}}</text>
+    </view>
+    <view class="summary-divider"></view>
+    <view class="summary-col">
+      <text class="summary-label">实时日均资产 (元/天)</text>
+      <text class="summary-num highlight">¥{{currentDaily}}</text>
+    </view>
+  </view>
+
+  <!-- 趋势图表卡片 -->
+  <view class="card chart-card">
+    <view class="chart-controls">
+      <view class="metric-tabs">
+        <view
+          class="metric-tab {{activeMetric === 'totalAmount' ? 'active' : ''}}"
+          data-metric="totalAmount"
+          bindtap="onSelectMetric"
+        >
+          资产总额
+        </view>
+        <view
+          class="metric-tab {{activeMetric === 'dailyCost' ? 'active' : ''}}"
+          data-metric="dailyCost"
+          bindtap="onSelectMetric"
+        >
+          日均资产
+        </view>
+      </view>
+
+      <view class="range-tabs">
+        <view
+          wx:for="{{rangeOptions}}"
+          wx:key="key"
+          class="range-tab {{activeRange === item.key ? 'active' : ''}}"
+          data-key="{{item.key}}"
+          bindtap="onSelectRange"
+        >
+          {{item.label}}
+        </view>
+      </view>
+    </view>
+
+    <canvas
+      type="2d"
+      id="trendCanvas"
+      class="trend-canvas"
+    ></canvas>
+  </view>
+
+  <!-- 每日明细 -->
+  <view class="card detail-card">
+    <view class="detail-header">
+      <text class="detail-title">历史节点明细</text>
+      <text class="detail-sub">共 {{displayRecords.length}} 个采样点</text>
+    </view>
+
+    <view wx:for="{{displayRecords}}" wx:key="date" class="detail-row">
+      <text class="detail-date">{{item.date}}</text>
+      <view class="detail-values">
+        <text class="detail-total">总额 ¥{{item.totalText}}</text>
+        <text class="detail-daily">日均 ¥{{item.dailyText}}/天</text>
+      </view>
+    </view>
+  </view>
+</view>

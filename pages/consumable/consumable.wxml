@@ -1,0 +1,174 @@
+<!-- pages/consumable/consumable.wxml -->
+<view class="container">
+  <!-- 顶部用量统计看板 -->
+  <view class="summary-card">
+    <view class="summary-header">
+      <text class="summary-title">消耗品用量统计</text>
+      <text class="summary-count">共 {{summary.count}} 件</text>
+    </view>
+    <view class="summary-metrics">
+      <view class="metric-item">
+        <text class="metric-label">累计花费 (元)</text>
+        <text class="metric-value">¥{{summary.totalSpent}}</text>
+      </view>
+      <view class="metric-divider"></view>
+      <view class="metric-item">
+        <text class="metric-label">平均消耗进度</text>
+        <text class="metric-value highlight">{{summary.avgPercent}}%</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 消耗品列表 -->
+  <view wx:if="{{list.length > 0}}" class="con-list">
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      class="card con-card"
+      data-id="{{item.id}}"
+      bindtap="onOpenEdit"
+    >
+      <view class="con-top">
+        <view class="con-left">
+          <view class="con-icon-box">
+            <text class="con-icon">{{item.icon}}</text>
+          </view>
+          <view class="con-title-wrap">
+            <text class="con-name">{{item.name}}</text>
+            <text class="con-sub">{{item.purchaseDate}} · 单次 ¥{{item.unitCostText}}/{{item.unit}}</text>
+          </view>
+        </view>
+        <text class="con-price">¥{{item.priceText}}</text>
+      </view>
+
+      <!-- 可拖拽用量进度条 -->
+      <view class="progress-wrap" catchtap="onStopPropagation">
+        <view
+          wx:if="{{draggingId === item.id}}"
+          class="slider-tooltip"
+          style="left: {{draggingPercent}}%;"
+        >
+          {{draggingPercent}}%
+        </view>
+        <slider
+          class="usage-slider"
+          min="0"
+          max="{{item.totalQty}}"
+          value="{{item.usedQty}}"
+          step="1"
+          activeColor="#c68e3f"
+          backgroundColor="#f5efe2"
+          block-size="16"
+          block-color="#9a6b2f"
+          data-id="{{item.id}}"
+          bindchanging="onSliderChanging"
+          bindchange="onSliderChange"
+        />
+        <view class="progress-text-row">
+          <text class="progress-used">已用 {{item.usagePercent}}%</text>
+          <text class="progress-rem">剩余 {{100 - item.usagePercent}}%</text>
+        </view>
+      </view>
+
+      <!-- 日均用量与快捷操作 -->
+      <view class="con-bottom">
+        <text class="usage-rate">
+          日均 {{item.dailyUsageText}} {{item.unit}}/天{{item.estDaysLeft !== null ? ' · 预计可用 ' + item.estDaysLeft + ' 天' : ''}}
+        </text>
+        <view class="quick-actions" catchtap="onStopPropagation">
+          <view class="quick-btn minus" data-id="{{item.id}}" data-delta="-1" bindtap="onQuickAdjust">-1</view>
+          <view class="quick-btn plus" data-id="{{item.id}}" data-delta="1" bindtap="onQuickAdjust">+1 使用</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:else class="empty-state">
+    <text class="empty-icon">🧴</text>
+    <text class="empty-title">暂无消耗品记录</text>
+    <text class="empty-desc">记录日用品、护肤品、咖啡豆等消耗品，随时掌握用量与剩余天数</text>
+  </view>
+
+  <!-- 底部悬浮添加按钮 -->
+  <view class="fab-wrap">
+    <button class="fab-btn" bindtap="onOpenAdd">+ 添加消耗品</button>
+  </view>
+
+  <!-- 添加 / 编辑弹窗 -->
+  <view wx:if="{{showModal}}" class="modal-mask" bindtap="onCloseModal">
+    <view class="modal-sheet" catchtap="onStopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">{{isEdit ? '编辑消耗品' : '添加消耗品'}}</text>
+        <text class="modal-close" bindtap="onCloseModal">取消</text>
+      </view>
+
+      <scroll-view class="modal-body" scroll-y="true">
+        <view class="icon-row">
+          <view
+            wx:for="{{icons}}"
+            wx:key="*this"
+            class="icon-chip {{form.icon === item ? 'active' : ''}}"
+            data-icon="{{item}}"
+            bindtap="onSelectIcon"
+          >
+            {{item}}
+          </view>
+        </view>
+
+        <input
+          class="m-input"
+          placeholder="名称（如：洗面奶、挂耳咖啡）"
+          maxlength="30"
+          value="{{form.name}}"
+          data-field="name"
+          bindinput="onFieldInput"
+        />
+
+        <view class="m-row">
+          <input
+            class="m-input m-half"
+            type="digit"
+            placeholder="购买金额 (元)"
+            value="{{form.price}}"
+            data-field="price"
+            bindinput="onFieldInput"
+          />
+          <picker mode="date" value="{{form.purchaseDate}}" end="{{today}}" bindchange="onDateChange">
+            <view class="m-date">{{form.purchaseDate}}</view>
+          </picker>
+        </view>
+
+        <view class="m-row">
+          <input
+            class="m-input m-third"
+            type="digit"
+            placeholder="总量"
+            value="{{form.totalQty}}"
+            data-field="totalQty"
+            bindinput="onFieldInput"
+          />
+          <input
+            class="m-input m-third"
+            type="digit"
+            placeholder="已用量"
+            value="{{form.usedQty}}"
+            data-field="usedQty"
+            bindinput="onFieldInput"
+          />
+          <input
+            class="m-input m-third"
+            placeholder="单位(次/ml)"
+            maxlength="8"
+            value="{{form.unit}}"
+            data-field="unit"
+            bindinput="onFieldInput"
+          />
+        </view>
+
+        <button class="m-save-btn" bindtap="onSave">{{isEdit ? '保存修改' : '保存消耗品'}}</button>
+        <button wx:if="{{isEdit}}" class="m-del-btn" bindtap="onDelete">删除该消耗品</button>
+      </scroll-view>
+    </view>
+  </view>
+</view>
