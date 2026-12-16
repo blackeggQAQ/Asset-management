@@ -403,8 +403,8 @@ Page({
           box,
           dispW,
           dispH,
-          x: (stageW - dispW) / 2,
-          y: (stageH - dispH) / 2,
+          x: stageW + (stageW - dispW) / 2,
+          y: stageH + (stageH - dispH) / 2,
           scale: 1
         };
         this.setData({
@@ -447,8 +447,8 @@ Page({
     const renderedW = c.dispW * c.scale;
     const renderedH = c.dispH * c.scale;
     // 裁剪框在原图中的区域
-    let sx = ((boxLeft - c.x) / renderedW) * c.naturalW;
-    let sy = ((boxTop - c.y) / renderedH) * c.naturalH;
+    let sx = ((boxLeft - (c.x - c.stageW)) / renderedW) * c.naturalW;
+    let sy = ((boxTop - (c.y - c.stageH)) / renderedH) * c.naturalH;
     let sSize = (c.box / renderedW) * c.naturalW;
     // 钳制到图片范围内
     sSize = Math.min(sSize, c.naturalW, c.naturalH);
