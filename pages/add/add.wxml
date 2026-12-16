@@ -371,11 +371,104 @@
     </view>
   </view>
 
-  <!-- 自制图标裁剪弹窗 -->
+  <!-- 自制图标裁剪弹窗：触摸在 WXS 视图层处理，避免 touchmove 每帧 setData 在真机卡死 -->
+  <wxs module="crop">
+  var S = null;
+  function clampPos() {
+    var rw = S.dispW * S.scale;
+    var rh = S.dispH * S.scale;
+    var minTx = Math.min(S.boxLeft, S.boxLeft + S.box - rw);
+    var maxTx = Math.max(S.boxLeft, S.boxLeft + S.box - rw);
+    var minTy = Math.min(S.boxTop, S.boxTop + S.box - rh);
+    var maxTy = Math.max(S.boxTop, S.boxTop + S.box - rh);
+    S.tx = Math.min(maxTx, Math.max(minTx, S.tx));
+    S.ty = Math.min(maxTy, Math.max(minTy, S.ty));
+  }
+  function render(owner) {
+    owner.selectComponent('#cropImg').setStyle({
+      transform: 'translate(' + S.tx + 'px,' + S.ty + 'px) scale(' + S.scale + ')'
+    });
+  }
+  function initIfNeeded(e, owner) {
+    var d = e.currentTarget.dataset;
+    if (S && S.key === d.key) return;
+    S = {
+      key: d.key,
+      tx: +d.tx, ty: +d.ty, scale: +d.scale,
+      dispW: +d.dispw, dispH: +d.disph,
+      box: +d.box, boxLeft: +d.boxleft, boxTop: +d.boxtop,
+      stageTop: +d.stagetop,
+      start: null
+    };
+    clampPos();
+    render(owner);
+  }
+  function snapshot(touches) {
+    var two = touches.length >= 2;
+    return {
+      n: touches.length,
+      x0: touches[0].clientX, y0: touches[0].clientY,
+      tx: S.tx, ty: S.ty, scale: S.scale,
+      dist: two ? Math.sqrt(Math.pow(touches[0].clientX - touches[1].clientX, 2) + Math.pow(touches[0].clientY - touches[1].clientY, 2)) : 0,
+      cx: two ? (touches[0].clientX + touches[1].clientX) / 2 : touches[0].clientX,
+      cy: two ? (touches[0].clientY + touches[1].clientY) / 2 : touches[0].clientY
+    };
+  }
+  function touchstart(e, owner) {
+    initIfNeeded(e, owner);
+    S.start = snapshot(e.touches);
+    return false;
+  }
+  function touchmove(e, owner) {
+    if (!S) { initIfNeeded(e, owner); }
+    if (!S.start || S.start.n !== e.touches.length) {
+      S.start = snapshot(e.touches);
+      return false;
+    }
+    var st = S.start;
+    if (e.touches.length === 1) {
+      S.tx = st.tx + (e.touches[0].clientX - st.x0);
+      S.ty = st.ty + (e.touches[0].clientY - st.y0);
+    } else if (e.touches.length >= 2) {
+      var dist = Math.sqrt(Math.pow(e.touches[0].clientX - e.touches[1].clientX, 2) + Math.pow(e.touches[0].clientY - e.touches[1].clientY, 2));
+      var cx = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+      var cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      var ns = Math.min(4, Math.max(0.5, st.scale * dist / st.dist));
+      var ratio = ns / st.scale;
+      var ax = st.cx;
+      var ay = st.cy - S.stageTop;
+      S.tx = ax - (ax - st.tx) * ratio + (cx - st.cx);
+      S.ty = ay - (ay - st.ty) * ratio + (cy - st.cy);
+      S.scale = ns;
+    }
+    clampPos();
+    render(owner);
+    return false;
+  }
+  function touchend(e, owner) {
+    if (!S) return false;
+    if (e.touches && e.touches.length > 0) {
+      S.start = snapshot(e.touches);
+    } else {
+      S.start = null;
+    }
+    clampPos();
+    render(owner);
+    owner.callMethod('onCropSync', { tx: S.tx, ty: S.ty, scale: S.scale });
+    return false;
+  }
+  module.exports = { touchstart: touchstart, touchmove: touchmove, touchend: touchend };
+  </wxs>
   <view wx:if="{{showCropModal}}" class="crop-mask">
     <text class="crop-title">拖动图片，双指缩放</text>
-    <view class="crop-stage" catchtouchstart="onCropTouchStart" catchtouchmove="onCropTouchMove" catchtouchend="onCropTouchEnd" catchtouchcancel="onCropTouchEnd">
-      <image class="crop-img" src="{{cropSrc}}" style="width: {{cropImgW}}px; height: {{cropImgH}}px; transform: {{cropTransform}};" mode="aspectFill" />
+    <view class="crop-stage"
+      data-key="{{cropKey}}" data-tx="{{cropInitTx}}" data-ty="{{cropInitTy}}" data-scale="1"
+      data-dispw="{{cropImgW}}" data-disph="{{cropImgH}}"
+      data-box="{{cropBox}}" data-boxleft="{{cropBoxLeft}}" data-boxtop="{{cropBoxTop}}"
+      data-stagetop="{{cropStageTop}}"
+      bindtouchstart="{{crop.touchstart}}" bindtouchmove="{{crop.touchmove}}"
+      bindtouchend="{{crop.touchend}}" bindtouchcancel="{{crop.touchend}}">
+      <image id="cropImg" class="crop-img" src="{{cropSrc}}" style="width: {{cropImgW}}px; height: {{cropImgH}}px; transform: {{cropTransform}};" mode="aspectFill" />
       <view class="crop-box"></view>
     </view>
     <view class="crop-btns">
