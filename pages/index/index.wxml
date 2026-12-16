@@ -122,7 +122,7 @@
           </text>
           <view class="quick-actions" catchtap="onStopPropagation">
             <view class="quick-btn minus" data-id="{{item.id}}" data-delta="-1" bindtap="onQuickAdjust">-1</view>
-            <view class="quick-btn plus" data-id="{{item.id}}" data-delta="1" bindtap="onQuickAdjust">+1 使用</view>
+            <view class="quick-btn plus" data-id="{{item.id}}" data-delta="1" bindtap="onQuickAdjust">+1</view>
           </view>
         </view>
       </view>
@@ -242,7 +242,7 @@
             <text class="m-usage-title">当前已用量：{{conUsedPercent}}%</text>
             <view class="quick-actions">
               <view class="quick-btn minus" data-delta="-1" bindtap="onConQuickAdjust">-1</view>
-              <view class="quick-btn plus" data-delta="1" bindtap="onConQuickAdjust">+1 使用</view>
+              <view class="quick-btn plus" data-delta="1" bindtap="onConQuickAdjust">+1</view>
             </view>
           </view>
           <view class="progress-wrap">
