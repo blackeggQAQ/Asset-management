@@ -485,7 +485,6 @@ Page({
       this.onCropTouchStart(e);
       return;
     }
-    this.clampCropPos();
     this.applyCrop(false);
   },
 
@@ -494,7 +493,6 @@ Page({
     if (!c) return;
     if (e.touches && e.touches.length > 0) { this.onCropTouchStart(e); return; }
     c.touches = null;
-    this.clampCropPos();
     this.applyCrop(false);
   },
 
