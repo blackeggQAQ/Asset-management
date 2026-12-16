@@ -62,6 +62,13 @@ Page({
   onShow() {
     this.setData({ today: formatDate(new Date()) });
     this.loadAssets();
+    // 创建/编辑消耗品时进度拉到100%但未标记用光：回主界面弹窗确认
+    const stored = wx.getStorageSync('consumables');
+    const raw = Array.isArray(stored) ? stored : [];
+    const pending = raw.find((i) => !i.finished && (Number(i.totalQty) || 0) > 0 && (Number(i.usedQty) || 0) >= (Number(i.totalQty) || 0));
+    if (pending && !this.data.showFinishedModal) {
+      this.setData({ showFinishedModal: true, finishedId: pending.id, finishedName: pending.name || '该消耗品' });
+    }
   },
 
   onPullDownRefresh() {
