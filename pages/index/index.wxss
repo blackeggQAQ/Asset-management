@@ -750,3 +750,9 @@
 .asset-card { position: relative; overflow: hidden; }
 .asset-sold { opacity: 0.55; filter: grayscale(60%); }
 .total-cost { font-weight: 700; color: #9a6b2f; }
+
+.price-lines { display: flex; flex-direction: column; align-items: flex-end; gap: 6rpx; margin-top: 10rpx; }
+.price-lines .total-price { display: block; line-height: 1.35; white-space: nowrap; }
+.asset-left { flex: 1; min-width: 0; }
+.asset-info { min-width: 0; }
+.asset-name-row, .asset-meta { flex-wrap: wrap; }
