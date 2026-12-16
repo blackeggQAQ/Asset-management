@@ -61,6 +61,7 @@ Page({
       isSold: false,
       totalQty: '100',
       usedQty: '0',
+      usedPercent: 0,
       unit: '次',
       finished: false
     },
@@ -109,6 +110,7 @@ Page({
               purchaseDate: target.purchaseDate || today,
               totalQty: String(target.totalQty ?? '100'),
               usedQty: String(target.usedQty ?? '0'),
+              usedPercent: Math.round(Math.min(100, Math.max(0, (Number(target.usedQty) || 0) / Math.max(1, Number(target.totalQty) || 1) * 100))),
               unit: target.unit || '次',
               finished: Boolean(target.finished)
             }
@@ -247,6 +249,11 @@ Page({
     let value = e.detail.value;
     if (field === 'totalQty' || field === 'usedQty') value = sanitizeDecimalInput(value);
     this.setData({ [`form.${field}`]: value }, () => this.updatePreview());
+  },
+
+  onConSlider(e) {
+    const val = Math.min(100, Math.max(0, Number(e.detail.value) || 0));
+    this.setData({ 'form.usedPercent': val, 'form.totalQty': '100', 'form.usedQty': String(val), 'form.unit': '%' }, () => this.updatePreview());
   },
 
   onDateChange(e) {
