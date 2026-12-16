@@ -391,7 +391,7 @@
     </view>
     <view class="crop-btns">
       <view class="crop-btn cancel" bindtap="onCropCancel">取消</view>
-      <view class="crop-btn confirm" bindtap="onCropConfirm">确认裁剪</view>
+      <view class="crop-btn confirm" bindtap="onCropConfirm">确认</view>
     </view>
     <canvas type="2d" id="cropCanvas" class="crop-canvas"></canvas>
   </view>
