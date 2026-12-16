@@ -150,7 +150,6 @@
             <text class="asset-name">{{item.name}}</text>
             <text class="asset-tag">{{item.categoryName}}</text>
             <text wx:if="{{item.isRetired}}" class="status-tag retired">已退役</text>
-            <text wx:if="{{item.isSold}}" class="status-tag sold">已卖出</text>
           </view>
           <view class="asset-meta">
             <text>购买于 {{item.purchaseDate}}</text>
