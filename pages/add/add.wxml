@@ -103,19 +103,17 @@
     </view>
   </view>
 
-  <!-- 消耗品：总量 / 已用量 / 单位 -->
+  <!-- 消耗品：使用进度拖动条 -->
   <view wx:if="{{pageType === 'consumable'}}" class="card form-card">
-    <view class="form-item">
-      <text class="form-label">总量 <text class="required">*</text></text>
-      <input class="form-input" type="digit" placeholder="例如：100" value="{{form.totalQty}}" data-field="totalQty" bindinput="onConFieldInput" />
-    </view>
-    <view class="form-item">
-      <text class="form-label">已用量</text>
-      <input class="form-input" type="digit" placeholder="0" value="{{form.usedQty}}" data-field="usedQty" bindinput="onConFieldInput" />
-    </view>
     <view class="form-item last">
-      <text class="form-label">单位</text>
-      <input class="form-input" placeholder="次 / ml / 包" maxlength="8" value="{{form.unit}}" data-field="unit" bindinput="onConFieldInput" />
+      <text class="form-label">使用进度</text>
+      <view class="progress-wrap">
+        <slider class="usage-slider" min="0" max="100" value="{{form.usedPercent}}" step="1" activeColor="#c68e3f" backgroundColor="#f5efe2" block-size="16" block-color="#9a6b2f" bindchanging="onConSlider" bindchange="onConSlider" />
+        <view class="progress-text-row">
+          <text class="progress-used">已用 {{form.usedPercent}}%</text>
+          <text class="progress-rem">剩余 {{100 - form.usedPercent}}%</text>
+        </view>
+      </view>
     </view>
   </view>
 
