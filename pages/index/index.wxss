@@ -746,3 +746,7 @@
 
 /* 已用光卡片整体变淡 */
 .con-finished { opacity: 0.55; filter: grayscale(60%); }
+
+.asset-card { position: relative; overflow: hidden; }
+.asset-sold { opacity: 0.55; filter: grayscale(60%); }
+.total-cost { font-weight: 700; color: #9a6b2f; }
