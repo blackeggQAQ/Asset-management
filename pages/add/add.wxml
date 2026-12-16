@@ -363,4 +363,33 @@
       </scroll-view>
     </view>
   </view>
+
+  <!-- 自制图标裁剪弹窗 -->
+  <view wx:if="{{showCropModal}}" class="crop-mask">
+    <text class="crop-title">拖动图片，双指缩放</text>
+    <view class="crop-stage">
+      <movable-area class="crop-area">
+        <movable-view
+          class="crop-view"
+          direction="all"
+          scale="{{true}}"
+          scale-min="0.5"
+          scale-max="4"
+          scale-value="{{cropScaleVal}}"
+          x="{{cropX}}"
+          y="{{cropY}}"
+          bindchange="onCropMove"
+          bindscale="onCropScale"
+        >
+          <image class="crop-img" src="{{cropSrc}}" style="width: {{cropImgW}}px; height: {{cropImgH}}px;" mode="aspectFill" />
+        </movable-view>
+      </movable-area>
+      <view class="crop-box"></view>
+    </view>
+    <view class="crop-btns">
+      <view class="crop-btn cancel" bindtap="onCropCancel">取消</view>
+      <view class="crop-btn confirm" bindtap="onCropConfirm">确认裁剪</view>
+    </view>
+    <canvas type="2d" id="cropCanvas" class="crop-canvas"></canvas>
+  </view>
 </view>
