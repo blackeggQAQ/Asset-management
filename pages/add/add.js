@@ -47,7 +47,13 @@ Page({
     cropImgW: 0,
     cropImgH: 0,
     cropTransform: '',
-    cropSnap: false,
+    cropKey: 0,
+    cropInitTx: 0,
+    cropInitTy: 0,
+    cropBox: 0,
+    cropBoxLeft: 0,
+    cropBoxTop: 0,
+    cropStageTop: 0,
     categoryInfo: getCategoryInfo('digital'),
     incomeSummaryText: '未添加',
     attachmentSummaryText: '未添加',
@@ -412,12 +418,17 @@ Page({
         };
         this.setData({
           showCropModal: true, cropSrc: src,
-          cropImgW: dispW, cropImgH: dispH, cropSnap: false,
+          cropImgW: dispW, cropImgH: dispH,
+          cropKey: Date.now(),
+          cropInitTx: this._crop.tx,
+          cropInitTy: this._crop.ty,
+          cropBox: box,
+          cropBoxLeft: (stageW - box) / 2,
+          cropBoxTop: (stageH - box) / 2,
           cropTransform: this.cropTransformStr()
         }, () => {
-          // 记录舞台在屏幕中的位置，供双指缩放锚点换算
           wx.createSelectorQuery().select('.crop-stage').boundingClientRect((rect) => {
-            if (rect && this._crop) this._crop.stageTop = rect.top;
+            if (rect) this.setData({ cropStageTop: rect.top });
           }).exec();
         });
       },
@@ -430,70 +441,12 @@ Page({
     return `translate(${c.tx}px, ${c.ty}px) scale(${c.scale})`;
   },
 
-  applyCrop(snap) {
-    this.setData({ cropSnap: !!snap, cropTransform: this.cropTransformStr() });
-  },
-
-  // 边界：图片边缘不能越过裁剪框边缘；图片小于框时居中
-  clampCropPos() {
-    const c = this._crop;
-    const rw = c.dispW * c.scale, rh = c.dispH * c.scale;
-    const boxLeft = (c.stageW - c.box) / 2;
-    const boxTop = (c.stageH - c.box) / 2;
-    const minTx = Math.min(boxLeft, boxLeft + c.box - rw);
-    const maxTx = Math.max(boxLeft, boxLeft + c.box - rw);
-    const minTy = Math.min(boxTop, boxTop + c.box - rh);
-    const maxTy = Math.max(boxTop, boxTop + c.box - rh);
-    c.tx = Math.min(maxTx, Math.max(minTx, c.tx));
-    c.ty = Math.min(maxTy, Math.max(minTy, c.ty));
-  },
-
-  onCropTouchStart(e) {
-    const c = this._crop;
-    if (!c) return;
-    const ts = e.touches;
-    c.touches = {
-      list: ts.map(t => ({ x: t.clientX, y: t.clientY })),
-      tx: c.tx, ty: c.ty, scale: c.scale,
-      dist: ts.length === 2 ? Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY) : 0,
-      cx: ts.length === 2 ? (ts[0].clientX + ts[1].clientX) / 2 : ts[0].clientX,
-      cy: ts.length === 2 ? (ts[0].clientY + ts[1].clientY) / 2 : ts[0].clientY
-    };
-  },
-
-  onCropTouchMove(e) {
-    const c = this._crop;
-    if (!c || !c.touches) return;
-    const ts = e.touches, start = c.touches;
-    if (ts.length === 1 && start.list.length === 1) {
-      c.tx = start.tx + (ts[0].clientX - start.list[0].clientX);
-      c.ty = start.ty + (ts[0].clientY - start.list[0].clientY);
-    } else if (ts.length === 2) {
-      if (start.list.length !== 2) { this.onCropTouchStart(e); return; }
-      const dist = Math.hypot(ts[0].clientX - ts[1].clientX, ts[0].clientY - ts[1].clientY);
-      const cx = (ts[0].clientX + ts[1].clientX) / 2;
-      const cy = (ts[0].clientY + ts[1].clientY) / 2;
-      const newScale = Math.min(4, Math.max(0.5, start.scale * dist / start.dist));
-      // 以双指中心为锚点缩放：中心下的图片点保持不动
-      const stageTop = c.stageTop || 0;
-      const ax = start.cx, ay = start.cy - stageTop;
-      const ratio = newScale / start.scale;
-      c.tx = ax - (ax - start.tx) * ratio + (cx - start.cx);
-      c.ty = ay - (ay - start.ty) * ratio + (cy - start.cy);
-      c.scale = newScale;
-    } else {
-      this.onCropTouchStart(e);
-      return;
-    }
-    this.applyCrop(false);
-  },
-
-  onCropTouchEnd(e) {
-    const c = this._crop;
-    if (!c) return;
-    if (e.touches && e.touches.length > 0) { this.onCropTouchStart(e); return; }
-    c.touches = null;
-    this.applyCrop(false);
+  // WXS 视图层处理拖动/缩放，松手时同步最终位置回来（不在 touchmove 里 setData）
+  onCropSync(state) {
+    if (!this._crop || !state) return;
+    this._crop.tx = state.tx;
+    this._crop.ty = state.ty;
+    this._crop.scale = state.scale;
   },
 
   onCropCancel() {
@@ -506,16 +459,12 @@ Page({
     if (!c) return;
     const boxLeft = (c.stageW - c.box) / 2;
     const boxTop = (c.stageH - c.box) / 2;
-    const renderedW = c.dispW * c.scale;
-    const renderedH = c.dispH * c.scale;
-    // 裁剪框在原图中的区域
-    let sx = ((boxLeft - c.tx) / renderedW) * c.naturalW;
-    let sy = ((boxTop - c.ty) / renderedH) * c.naturalH;
-    let sSize = (c.box / renderedW) * c.naturalW;
-    // 钳制到图片范围内
-    sSize = Math.min(sSize, c.naturalW, c.naturalH);
-    sx = Math.min(Math.max(0, sx), c.naturalW - sSize);
-    sy = Math.min(Math.max(0, sy), c.naturalH - sSize);
+    // 按所见导出：图片在裁剪框中的位置等比映射到 300x300，空白处填白
+    const k = 300 / c.box;
+    const dx = (c.tx - boxLeft) * k;
+    const dy = (c.ty - boxTop) * k;
+    const dw = c.dispW * c.scale * k;
+    const dh = c.dispH * c.scale * k;
 
     const query = wx.createSelectorQuery();
     query.select('#cropCanvas').fields({ node: true, size: true }).exec((res) => {
@@ -526,8 +475,9 @@ Page({
       canvas.height = 300;
       const img = canvas.createImage();
       img.onload = () => {
-        ctx.clearRect(0, 0, 300, 300);
-        ctx.drawImage(img, sx, sy, sSize, sSize, 0, 0, 300, 300);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, 300, 300);
+        ctx.drawImage(img, dx, dy, dw, dh);
         wx.canvasToTempFilePath({
           canvas,
           width: 300,
