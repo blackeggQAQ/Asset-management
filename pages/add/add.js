@@ -170,7 +170,9 @@ Page({
               attachments: Array.isArray(target.attachments) ? target.attachments : [],
               note: target.note || '',
               ...flags,
-              soldAmount: target.soldAmount != null ? String(target.soldAmount) : ''
+              soldAmount: target.soldAmount != null ? String(target.soldAmount) : '',
+              soldAt: target.soldAt || '',
+              retiredAt: target.retiredAt || ''
             },
             'newIncome.date': today,
             'newAttachment.purchaseDate': today
@@ -583,7 +585,12 @@ Page({
   onSwitchChange(e) {
     const { field } = e.currentTarget.dataset;
     if (!field) return;
-    this.setData({ [`form.${field}`]: Boolean(e.detail.value) });
+    const value = Boolean(e.detail.value);
+    const patch = { [`form.${field}`]: value };
+    // 已卖出与已退役互斥，避免两个印章/状态同时存在
+    if (value && field === 'isSold') patch['form.isRetired'] = false;
+    if (value && field === 'isRetired') patch['form.isSold'] = false;
+    this.setData(patch);
   },
 
   onSave() {
@@ -634,6 +641,8 @@ Page({
       isRetired: Boolean(form.isRetired),
       isSold: Boolean(form.isSold),
       soldAmount: form.isSold ? Number((Number(form.soldAmount) || 0).toFixed(2)) : 0,
+      soldAt: form.isSold ? (form.soldAt || formatDate(new Date())) : '',
+      retiredAt: form.isRetired ? (form.retiredAt || formatDate(new Date())) : '',
       updatedAt: Date.now()
     };
 
