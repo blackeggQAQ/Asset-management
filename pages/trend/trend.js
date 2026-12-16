@@ -104,10 +104,10 @@ Page({
         let maxVal = Math.max(...values);
         if (maxVal === minVal) {
           maxVal = minVal === 0 ? 100 : minVal * 1.2;
-          minVal = Math.max(0, minVal * 0.8);
+          minVal = minVal > 0 ? minVal * 0.8 : minVal * 1.2 - 100;
         } else {
           const span = maxVal - minVal;
-          minVal = Math.max(0, minVal - span * 0.1);
+          minVal = minVal - span * 0.1;
           maxVal = maxVal + span * 0.1;
         }
 
