@@ -468,11 +468,9 @@
 .crop-mask { position: fixed; inset: 0; z-index: 1000; background: rgba(61,49,34,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .crop-title { color: #f5efe2; font-size: 28rpx; margin-bottom: 36rpx; position: relative; z-index: 9999; }
 .crop-stage { position: relative; width: 100%; height: 640rpx; overflow: hidden; touch-action: none; }
-.crop-area { position: absolute; left: -100%; top: -640rpx; width: 300%; height: 1920rpx; }
-.crop-view { width: auto; height: auto; }
-.crop-img { display: block; position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; }
-.crop-snap { transition: transform 0.18s ease-out; }
+.crop-img { display: block; position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; }
 .crop-box {
+  z-index: 2;
   position: absolute; left: 50%; top: 50%;
   width: 480rpx; height: 480rpx; margin-left: -240rpx; margin-top: -240rpx;
   border: 4rpx solid #e8d5ae; border-radius: 24rpx;
