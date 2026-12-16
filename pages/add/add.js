@@ -169,7 +169,8 @@ Page({
               purchaseDate: target.purchaseDate || today,
               attachments: Array.isArray(target.attachments) ? target.attachments : [],
               note: target.note || '',
-              ...flags
+              ...flags,
+              soldAmount: target.soldAmount != null ? String(target.soldAmount) : ''
             },
             'newIncome.date': today,
             'newAttachment.purchaseDate': today
@@ -213,6 +214,8 @@ Page({
     const { price, incomes, purchaseDate, attachments } = this.data.form;
     const stats = calculateAssetStats({
       price: Number(price) || 0,
+      isSold: this.data.form.isSold,
+      soldAmount: Number(this.data.form.soldAmount) || 0,
       incomes,
       purchaseDate,
       attachments
@@ -572,6 +575,11 @@ Page({
     this.setData({ 'form.note': e.detail.value });
   },
 
+  onSoldAmountInput(e) {
+    const value = sanitizeDecimalInput(e.detail.value);
+    this.setData({ 'form.soldAmount': value }, () => this.updatePreview());
+  },
+
   onSwitchChange(e) {
     const { field } = e.currentTarget.dataset;
     if (!field) return;
@@ -625,6 +633,7 @@ Page({
       includeInDaily: Boolean(form.includeInDaily),
       isRetired: Boolean(form.isRetired),
       isSold: Boolean(form.isSold),
+      soldAmount: form.isSold ? Number((Number(form.soldAmount) || 0).toFixed(2)) : 0,
       updatedAt: Date.now()
     };
 
