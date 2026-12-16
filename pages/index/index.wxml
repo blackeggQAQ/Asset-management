@@ -60,7 +60,7 @@
       <!-- 消耗品卡片 -->
       <view
         wx:if="{{item.itemType === 'consumable'}}"
-        class="card con-card"
+        class="card con-card {{item.finished ? 'con-finished' : ''}}"
         data-id="{{item.id}}"
         bindtap="onEditConsumable"
       >
@@ -72,7 +72,7 @@
             </view>
             <view class="con-title-wrap">
               <view class="asset-name-row">
-                <text class="con-name">{{item.name}}</text><text wx:if="{{item.finished}}" class="finished-badge">已用完</text>
+                <text class="con-name">{{item.name}}</text>
                 <text class="asset-tag con-tag">消耗品</text>
               </view>
               <text class="con-sub">购买于 {{item.purchaseDate}} · 已使用 {{item.daysUsed}} 天</text>
