@@ -288,47 +288,13 @@ Page({
   },
 
   onAddConsumable() {
-    const today = this.data.today || formatDate(new Date());
-    this.setData({
-      showConsumableModal: true,
-      isEditConsumable: false,
-      editConsumableId: '',
-      conDragging: false,
-      conUsedPercent: 0,
-      conForm: {
-        name: '',
-        icon: '🧴',
-        price: '',
-        totalQty: '100',
-        usedQty: '0',
-        unit: '次',
-        purchaseDate: today
-      }
-    });
+    wx.navigateTo({ url: '/pages/add/add?type=consumable' });
   },
 
   onEditConsumable(e) {
     const { id } = e.currentTarget.dataset;
-    const target = this.data.displayAssets.find((item) => item.id === id);
-    if (!target) return;
-    const totalQty = Math.max(1, Number(target.totalQty) || 100);
-    const usedQty = Math.min(totalQty, Math.max(0, Number(target.usedQty) || 0));
-    this.setData({
-      showConsumableModal: true,
-      isEditConsumable: true,
-      editConsumableId: target.id,
-      conDragging: false,
-      conUsedPercent: Math.round((usedQty / totalQty) * 100),
-      conForm: {
-        name: target.name || '',
-        icon: target.icon || '🧴',
-        price: String(target.price ?? ''),
-        totalQty: String(totalQty),
-        usedQty: String(usedQty),
-        unit: target.unit || '次',
-        purchaseDate: target.purchaseDate || this.data.today
-      }
-    });
+    if (!id) return;
+    wx.navigateTo({ url: `/pages/add/add?type=consumable&id=${encodeURIComponent(id)}` });
   },
 
   onCloseConsumableModal() {
