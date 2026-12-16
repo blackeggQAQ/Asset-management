@@ -42,6 +42,13 @@ Page({
     showCategoryModal: false,
     showIncomeModal: false,
     showAttachmentModal: false,
+    showCropModal: false,
+    cropSrc: '',
+    cropImgW: 0,
+    cropImgH: 0,
+    cropX: 0,
+    cropY: 0,
+    cropScaleVal: 1,
     categoryInfo: getCategoryInfo('digital'),
     incomeSummaryText: '未添加',
     attachmentSummaryText: '未添加',
@@ -368,42 +375,120 @@ Page({
       success: (res) => {
         const tempFilePath = res.tempFiles && res.tempFiles[0] && res.tempFiles[0].tempFilePath;
         if (!tempFilePath) return;
-        this.cropAndSaveIcon(tempFilePath);
+        this.openCropModal(tempFilePath);
       }
     });
   },
 
-  // 选图后裁剪（1:1），取消裁剪不更换图标；API 不可用回退原图
-  cropAndSaveIcon(src) {
-    const saveIcon = (filePath) => {
-      const fs = wx.getFileSystemManager();
-      fs.saveFile({
-        tempFilePath: filePath,
-        success: (saved) => {
-          this.setData({ 'form.iconType': 'image', 'form.icon': saved.savedFilePath });
-        },
-        fail: () => {
-          this.setData({ 'form.iconType': 'image', 'form.icon': filePath });
-        }
-      });
-    };
-    if (typeof wx.cropImage !== 'function') {
-      saveIcon(src);
-      return;
-    }
-    wx.cropImage({
+  // 自制裁剪弹窗：正方形裁剪框居中，图片可拖动/双指缩放
+  openCropModal(src) {
+    wx.getImageInfo({
       src,
-      cropScale: '1:1',
-      success: (res) => {
-        if (res && res.tempFilePath) saveIcon(res.tempFilePath);
+      success: (info) => {
+        const win = wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync();
+        const rpx = win.windowWidth / 750;
+        const stageW = win.windowWidth;
+        const stageH = 640 * rpx;
+        const box = 480 * rpx;
+        // 初始以 cover 方式填满裁剪框
+        const ratio = Math.max(box / info.width, box / info.height);
+        const dispW = info.width * ratio;
+        const dispH = info.height * ratio;
+        this._crop = {
+          src,
+          naturalW: info.width,
+          naturalH: info.height,
+          stageW,
+          stageH,
+          box,
+          dispW,
+          dispH,
+          x: (stageW - dispW) / 2,
+          y: (stageH - dispH) / 2,
+          scale: 1
+        };
+        this.setData({
+          showCropModal: true,
+          cropSrc: src,
+          cropImgW: dispW,
+          cropImgH: dispH,
+          cropX: this._crop.x,
+          cropY: this._crop.y,
+          cropScaleVal: 1
+        });
       },
-      fail: (err) => {
-        const msg = (err && err.errMsg) || '';
-        // 用户取消裁剪：不更换图标
-        if (/cancel/i.test(msg)) return;
-        // 其他失败（如基础库不支持）：回退原图
-        saveIcon(src);
-      }
+      fail: () => wx.showToast({ title: '图片读取失败', icon: 'none' })
+    });
+  },
+
+  onCropMove(e) {
+    if (!this._crop) return;
+    this._crop.x = e.detail.x;
+    this._crop.y = e.detail.y;
+  },
+
+  onCropScale(e) {
+    if (!this._crop) return;
+    this._crop.scale = e.detail.scale;
+    this._crop.x = e.detail.x;
+    this._crop.y = e.detail.y;
+  },
+
+  onCropCancel() {
+    this.setData({ showCropModal: false, cropSrc: '' });
+    this._crop = null;
+  },
+
+  onCropConfirm() {
+    const c = this._crop;
+    if (!c) return;
+    const boxLeft = (c.stageW - c.box) / 2;
+    const boxTop = (c.stageH - c.box) / 2;
+    const renderedW = c.dispW * c.scale;
+    const renderedH = c.dispH * c.scale;
+    // 裁剪框在原图中的区域
+    let sx = ((boxLeft - c.x) / renderedW) * c.naturalW;
+    let sy = ((boxTop - c.y) / renderedH) * c.naturalH;
+    let sSize = (c.box / renderedW) * c.naturalW;
+    // 钳制到图片范围内
+    sSize = Math.min(sSize, c.naturalW, c.naturalH);
+    sx = Math.min(Math.max(0, sx), c.naturalW - sSize);
+    sy = Math.min(Math.max(0, sy), c.naturalH - sSize);
+
+    const query = wx.createSelectorQuery();
+    query.select('#cropCanvas').fields({ node: true, size: true }).exec((res) => {
+      if (!res || !res[0] || !res[0].node) return;
+      const canvas = res[0].node;
+      const ctx = canvas.getContext('2d');
+      canvas.width = 300;
+      canvas.height = 300;
+      const img = canvas.createImage();
+      img.onload = () => {
+        ctx.clearRect(0, 0, 300, 300);
+        ctx.drawImage(img, sx, sy, sSize, sSize, 0, 0, 300, 300);
+        wx.canvasToTempFilePath({
+          canvas,
+          width: 300,
+          height: 300,
+          destWidth: 300,
+          destHeight: 300,
+          fileType: 'jpg',
+          quality: 0.92,
+          success: (r) => {
+            const fs = wx.getFileSystemManager();
+            fs.saveFile({
+              tempFilePath: r.tempFilePath,
+              success: (saved) => this.setData({ 'form.iconType': 'image', 'form.icon': saved.savedFilePath }),
+              fail: () => this.setData({ 'form.iconType': 'image', 'form.icon': r.tempFilePath })
+            });
+            this.setData({ showCropModal: false, cropSrc: '' });
+            this._crop = null;
+          },
+          fail: () => wx.showToast({ title: '裁剪失败，请重试', icon: 'none' })
+        });
+      };
+      img.onerror = () => wx.showToast({ title: '图片加载失败', icon: 'none' });
+      img.src = c.src;
     });
   },
 
