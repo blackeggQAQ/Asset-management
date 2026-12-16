@@ -372,6 +372,7 @@
         <movable-view
           class="crop-view"
           direction="all"
+          out-of-bounds="{{true}}"
           scale="{{true}}"
           scale-min="0.5"
           scale-max="4"
