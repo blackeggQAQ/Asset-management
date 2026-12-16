@@ -132,7 +132,7 @@ Page({
     });
 
     // 已用完的消耗品置底
-    filtered.sort((a, b) => (a.finished ? 1 : 0) - (b.finished ? 1 : 0));
+    filtered.sort((a, b) => ((a.finished || a.isSold) ? 1 : 0) - ((b.finished || b.isSold) ? 1 : 0));
 
     let totalAmount = 0;
     let totalDailyCost = 0;
