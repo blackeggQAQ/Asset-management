@@ -288,7 +288,7 @@
       <text class="finished-dialog-title">是否标记已用完？</text>
       <text class="finished-dialog-desc">「{{finishedName}}」的使用进度已达 100%，标记后将置底显示。</text>
       <view class="finished-dialog-btns">
-        <view class="finished-btn no" bindtap="onFinishedNo">否，回 99%</view>
+        <view class="finished-btn no" bindtap="onFinishedNo">否</view>
         <view class="finished-btn yes" bindtap="onFinishedYes">是，已用光</view>
       </view>
     </view>
