@@ -440,10 +440,12 @@ Page({
     const rw = c.dispW * c.scale, rh = c.dispH * c.scale;
     const boxLeft = (c.stageW - c.box) / 2;
     const boxTop = (c.stageH - c.box) / 2;
-    c.tx = rw <= c.box ? boxLeft + (c.box - rw) / 2
-      : Math.min(boxLeft, Math.max(boxLeft + c.box - rw, c.tx));
-    c.ty = rh <= c.box ? boxTop + (c.box - rh) / 2
-      : Math.min(boxTop, Math.max(boxTop + c.box - rh, c.ty));
+    const minTx = Math.min(boxLeft, boxLeft + c.box - rw);
+    const maxTx = Math.max(boxLeft, boxLeft + c.box - rw);
+    const minTy = Math.min(boxTop, boxTop + c.box - rh);
+    const maxTy = Math.max(boxTop, boxTop + c.box - rh);
+    c.tx = Math.min(maxTx, Math.max(minTx, c.tx));
+    c.ty = Math.min(maxTy, Math.max(minTy, c.ty));
   },
 
   onCropTouchStart(e) {
@@ -457,7 +459,6 @@ Page({
       cx: ts.length === 2 ? (ts[0].clientX + ts[1].clientX) / 2 : ts[0].clientX,
       cy: ts.length === 2 ? (ts[0].clientY + ts[1].clientY) / 2 : ts[0].clientY
     };
-    if (this.data.cropSnap) this.setData({ cropSnap: false });
   },
 
   onCropTouchMove(e) {
