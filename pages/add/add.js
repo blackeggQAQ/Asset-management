@@ -218,6 +218,9 @@ Page({
       price: Number(price) || 0,
       isSold: this.data.form.isSold,
       soldAmount: Number(this.data.form.soldAmount) || 0,
+      soldAt: this.data.form.soldAt || '',
+      isRetired: this.data.form.isRetired,
+      retiredAt: this.data.form.retiredAt || '',
       incomes,
       purchaseDate,
       attachments
@@ -590,7 +593,7 @@ Page({
     // 已卖出与已退役互斥，避免两个印章/状态同时存在
     if (value && field === 'isSold') patch['form.isRetired'] = false;
     if (value && field === 'isRetired') patch['form.isSold'] = false;
-    this.setData(patch);
+    this.setData(patch, () => this.updatePreview());
   },
 
   onSave() {
