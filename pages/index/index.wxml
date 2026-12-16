@@ -64,6 +64,7 @@
         data-id="{{item.id}}"
         bindtap="onEditConsumable"
       >
+        <view wx:if="{{item.finished}}" class="finished-stamp"><text class="finished-stamp-text">已用光</text></view>
         <view class="con-top">
           <view class="con-left">
             <view class="con-icon-box">
@@ -271,6 +272,19 @@
         <button class="m-save-btn" bindtap="onSaveConsumable">{{isEditConsumable ? '保存修改' : '保存消耗品'}}</button>
         <button wx:if="{{isEditConsumable}}" class="m-del-btn" bindtap="onDeleteConsumable">删除该消耗品</button>
       </scroll-view>
+    </view>
+  </view>
+
+  <!-- 已用光确认弹窗（自定义风格） -->
+  <view wx:if="{{showFinishedModal}}" class="finished-mask">
+    <view class="finished-dialog">
+      <view class="finished-dialog-stamp"><text>已用光</text></view>
+      <text class="finished-dialog-title">是否标记已用完？</text>
+      <text class="finished-dialog-desc">「{{finishedName}}」的使用进度已达 100%，标记后将置底显示。</text>
+      <view class="finished-dialog-btns">
+        <view class="finished-btn no" bindtap="onFinishedNo">否，回 99%</view>
+        <view class="finished-btn yes" bindtap="onFinishedYes">是，已用光</view>
+      </view>
     </view>
   </view>
 </view>
