@@ -463,3 +463,23 @@
 .progress-text-row { display: flex; justify-content: space-between; margin-top: 8rpx; }
 .progress-used { font-size: 24rpx; color: #6e6253; }
 .progress-rem { font-size: 24rpx; color: #9a6b2f; }
+
+/* 自制图标裁剪弹窗 */
+.crop-mask { position: fixed; inset: 0; z-index: 1000; background: rgba(61,49,34,0.72); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.crop-title { color: #f5efe2; font-size: 28rpx; margin-bottom: 36rpx; }
+.crop-stage { position: relative; width: 100%; height: 640rpx; overflow: hidden; }
+.crop-area { position: absolute; left: 0; top: 0; width: 100%; height: 640rpx; }
+.crop-view { width: auto; height: auto; }
+.crop-img { display: block; }
+.crop-box {
+  position: absolute; left: 50%; top: 50%;
+  width: 480rpx; height: 480rpx; margin-left: -240rpx; margin-top: -240rpx;
+  border: 4rpx solid #e8d5ae; border-radius: 24rpx;
+  box-shadow: 0 0 0 2000rpx rgba(40,32,22,0.55);
+  pointer-events: none; box-sizing: border-box;
+}
+.crop-btns { display: flex; gap: 24rpx; margin-top: 44rpx; }
+.crop-btn { padding: 24rpx 64rpx; border-radius: 999rpx; font-size: 30rpx; font-weight: 600; }
+.crop-btn.cancel { background: #f5efe2; color: #8a7a63; }
+.crop-btn.confirm { background: linear-gradient(135deg, #d9b878, #c68e3f); color: #fff; }
+.crop-canvas { position: fixed; left: -9999px; top: -9999px; width: 300px; height: 300px; }
