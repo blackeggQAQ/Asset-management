@@ -8,15 +8,15 @@
     </view>
     <view class="preview-divider"></view>
     <view class="preview-item">
-      <text class="preview-label">预计日均花费</text>
-      <text class="preview-value highlight">¥{{preview.dailyCostText}} / 天</text>
+      <text class="preview-label">{{pageType === 'consumable' ? '已用进度' : '预计日均花费'}}</text>
+      <text wx:if="{{pageType === 'consumable'}}" class="preview-value highlight">{{preview.usagePercent || 0}}%</text><text wx:else class="preview-value highlight">¥{{preview.dailyCostText}} / 天</text>
     </view>
   </view>
 
   <!-- 卡片 1：资产图标、名称、分类 -->
   <view class="card form-card">
     <view class="form-item">
-      <text class="form-label">资产图标</text>
+      <text class="form-label">{{pageType === 'consumable' ? '消耗品图标' : '资产图标'}}</text>
       <view class="icon-selector-head">
         <view class="current-icon-box">
           <image
@@ -29,7 +29,18 @@
         </view>
         <button class="upload-icon-btn" bindtap="onUploadIcon">上传自定义图片</button>
       </view>
-      <view class="default-icons-grid">
+      <view wx:if="{{pageType === 'consumable'}}" class="default-icons-grid">
+        <view
+          wx:for="{{consumableIcons}}"
+          wx:key="*this"
+          class="default-icon-item {{form.iconType === 'emoji' && form.icon === item ? 'active' : ''}}"
+          data-icon="{{item}}"
+          bindtap="onSelectDefaultIcon"
+        >
+          <text>{{item}}</text>
+        </view>
+      </view>
+      <view wx:else class="default-icons-grid">
         <view
           wx:for="{{defaultIcons}}"
           wx:key="*this"
@@ -43,10 +54,10 @@
     </view>
 
     <view class="form-item">
-      <text class="form-label">资产名称 <text class="required">*</text></text>
+      <text class="form-label">{{pageType === 'consumable' ? '消耗品名称' : '资产名称'}} <text class="required">*</text></text>
       <input
         class="form-input"
-        placeholder="例如：MacBook Pro、降噪耳机"
+        placeholder="{{pageType === 'consumable' ? '例如：洗面奶、卫生纸' : '例如：MacBook Pro、降噪耳机'}}"
         maxlength="40"
         value="{{form.name}}"
         bindinput="onNameInput"
@@ -54,7 +65,7 @@
     </view>
 
     <!-- 点击弹出：资产分类 -->
-    <view class="form-item last">
+    <view wx:if="{{pageType !== 'consumable'}}" class="form-item last">
       <text class="form-label">资产分类</text>
       <view class="picker-box" data-modal="showCategoryModal" bindtap="onOpenModal">
         <text class="picker-text">{{categoryInfo.icon}} {{categoryInfo.name}}</text>
@@ -92,8 +103,24 @@
     </view>
   </view>
 
+  <!-- 消耗品：总量 / 已用量 / 单位 -->
+  <view wx:if="{{pageType === 'consumable'}}" class="card form-card">
+    <view class="form-item">
+      <text class="form-label">总量 <text class="required">*</text></text>
+      <input class="form-input" type="digit" placeholder="例如：100" value="{{form.totalQty}}" data-field="totalQty" bindinput="onConFieldInput" />
+    </view>
+    <view class="form-item">
+      <text class="form-label">已用量</text>
+      <input class="form-input" type="digit" placeholder="0" value="{{form.usedQty}}" data-field="usedQty" bindinput="onConFieldInput" />
+    </view>
+    <view class="form-item last">
+      <text class="form-label">单位</text>
+      <input class="form-input" placeholder="次 / ml / 包" maxlength="8" value="{{form.unit}}" data-field="unit" bindinput="onConFieldInput" />
+    </view>
+  </view>
+
   <!-- 卡片 3：资产收益、附加内容 -->
-  <view class="card form-card">
+  <view wx:if="{{pageType !== 'consumable'}}" class="card form-card">
     <!-- 点击弹出：资产收益 -->
     <view class="form-item">
       <text class="form-label">资产收益</text>
@@ -114,7 +141,7 @@
   </view>
 
   <!-- 卡片 4：备注 -->
-  <view class="card form-card">
+  <view wx:if="{{pageType !== 'consumable'}}" class="card form-card">
     <view class="form-item last">
       <text class="form-label">备注 (选填)</text>
       <textarea
@@ -128,7 +155,7 @@
   </view>
 
   <!-- 统计与状态开关 -->
-  <view class="card switch-card">
+  <view wx:if="{{pageType !== 'consumable'}}" class="card switch-card">
     <view class="switch-row">
       <view class="switch-info">
         <text class="switch-title">计入总资产</text>
@@ -185,10 +212,10 @@
   <!-- 操作按钮 -->
   <view class="actions">
     <button class="btn-save" bindtap="onSave">
-      {{isEdit ? '保存修改' : '保存资产'}}
+      {{isEdit ? '保存修改' : (pageType === 'consumable' ? '保存消耗品' : '保存资产')}}
     </button>
     <button wx:if="{{isEdit}}" class="btn-delete" bindtap="onDelete">
-      删除该资产
+      {{pageType === 'consumable' ? '删除该消耗品' : '删除该资产'}}
     </button>
   </view>
 
