@@ -457,7 +457,8 @@
   height: 84rpx;
 }
 
-.progress-wrap { position: relative; padding-top: 10rpx; }
+.progress-wrap { position: relative; margin-top: 56rpx; }
+.slider-tooltip { position: absolute; top: -50rpx; transform: translateX(-50%); background: #efe0c1; color: #3d3122; font-size: 24rpx; font-weight: 600; padding: 8rpx 18rpx; border-radius: 999rpx; border: 1rpx solid rgba(198,142,63,0.35); white-space: nowrap; pointer-events: none; z-index: 10; box-shadow: 0 6rpx 16rpx rgba(140,115,75,0.18); }
 .usage-slider { margin: 0; }
 .progress-text-row { display: flex; justify-content: space-between; margin-top: 8rpx; }
 .progress-used { font-size: 24rpx; color: #6e6253; }
