@@ -53,6 +53,20 @@ function parseLocalDate(dateStr) {
 }
 
 /**
+ * 资产/消耗品的终止日期（已卖出/已退役/已用光那天），没有则 null
+ * soldAt/retiredAt 为 YYYY-MM-DD，finishedAt 为时间戳
+ */
+function endDateOf(item = {}) {
+  const raw = item.isSold ? item.soldAt : item.isRetired ? item.retiredAt : item.finished ? item.finishedAt : null;
+  if (!raw) return null;
+  if (typeof raw === 'number') {
+    const d = new Date(raw);
+    return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  }
+  return parseLocalDate(raw);
+}
+
+/**
  * 格式化金额为保留两位小数的字符串
  * @param {number} amount
  * @returns {string}
@@ -80,7 +94,10 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
       item.includeInTotal === false ? sum : sum + Math.max(0, Number(item.price) || 0),
     0
   );
-  const soldAmount = asset.isSold ? Math.max(0, Number(asset.soldAmount) || 0) : 0;
+  const endDate = endDateOf(asset);
+  const refDay = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  const soldEffective = asset.isSold && (!endDate || refDay.getTime() >= endDate.getTime());
+  const soldAmount = soldEffective ? Math.max(0, Number(asset.soldAmount) || 0) : 0;
   const totalPrice = basePrice + attachmentsTotal - soldAmount;
   const incomes = Array.isArray(asset.incomes) ? asset.incomes : null;
   const income = incomes
@@ -104,8 +121,8 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
       netCost,
       netCostText: formatMoney(netCost),
       incomeText: formatMoney(income),
-      dailyCost: netCost,
-      dailyCostText: formatMoney(netCost),
+      dailyCost: netCost > 0 ? netCost : 0,
+      dailyCostText: formatMoney(netCost > 0 ? netCost : 0),
       priceText: formatMoney(totalPrice),
       purchasePriceText: formatMoney(basePrice + attachmentsTotal),
       soldAmountText: formatMoney(soldAmount),
@@ -113,8 +130,10 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
     };
   }
 
-  const diffDays = Math.floor((today.getTime() - purchase.getTime()) / MS_PER_DAY);
-  const isFuture = diffDays < 0;
+  // 已卖出/已退役后天数冻结在终止日，日均不再继续下降
+  const effectiveToday = endDate && endDate.getTime() < today.getTime() && endDate.getTime() >= purchase.getTime() ? endDate : today;
+  const diffDays = Math.floor((effectiveToday.getTime() - purchase.getTime()) / MS_PER_DAY);
+  const isFuture = Math.floor((today.getTime() - purchase.getTime()) / MS_PER_DAY) < 0;
   const daysUsed = isFuture ? 1 : diffDays + 1;
   const dailyCost = netCost > 0 ? netCost / daysUsed : 0;
 
@@ -258,7 +277,9 @@ function calculateConsumableStats(item, referenceDate = new Date()) {
     referenceDate.getMonth(),
     referenceDate.getDate()
   );
-  const diffDays = purchase ? Math.floor((today.getTime() - purchase.getTime()) / MS_PER_DAY) : 0;
+  const endDate = endDateOf(item);
+  const effectiveToday = endDate && purchase && endDate.getTime() < today.getTime() && endDate.getTime() >= purchase.getTime() ? endDate : today;
+  const diffDays = purchase ? Math.floor((effectiveToday.getTime() - purchase.getTime()) / MS_PER_DAY) : 0;
   const daysUsed = diffDays < 0 ? 1 : diffDays + 1;
   const dailyUsage = usedQty / daysUsed;
   const estDaysLeft = dailyUsage > 0 ? Math.ceil(remainingQty / dailyUsage) : null;
@@ -302,5 +323,6 @@ module.exports = {
   normalizeAssetFlags,
   calculateTrendSeries,
   calculateConsumableStats,
+  endDateOf,
   getCategoryInfo
 };
