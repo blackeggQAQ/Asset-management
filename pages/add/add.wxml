@@ -1,0 +1,340 @@
+<!-- pages/add/add.wxml -->
+<view class="container">
+  <!-- 实时日均花费预览卡片 -->
+  <view class="preview-card">
+    <view class="preview-item">
+      <text class="preview-label">购买至今</text>
+      <text class="preview-value">{{preview.daysUsed}} 天</text>
+    </view>
+    <view class="preview-divider"></view>
+    <view class="preview-item">
+      <text class="preview-label">预计日均花费</text>
+      <text class="preview-value highlight">¥{{preview.dailyCostText}} / 天</text>
+    </view>
+  </view>
+
+  <!-- 卡片 1：资产图标、名称、分类 -->
+  <view class="card form-card">
+    <view class="form-item">
+      <text class="form-label">资产图标</text>
+      <view class="icon-selector-head">
+        <view class="current-icon-box">
+          <image
+            wx:if="{{form.iconType === 'image'}}"
+            class="current-icon-img"
+            src="{{form.icon}}"
+            mode="aspectFill"
+          />
+          <text wx:else class="current-icon-emoji">{{form.icon}}</text>
+        </view>
+        <button class="upload-icon-btn" bindtap="onUploadIcon">上传自定义图片</button>
+      </view>
+      <view class="default-icons-grid">
+        <view
+          wx:for="{{defaultIcons}}"
+          wx:key="*this"
+          class="default-icon-item {{form.iconType === 'emoji' && form.icon === item ? 'active' : ''}}"
+          data-icon="{{item}}"
+          bindtap="onSelectDefaultIcon"
+        >
+          <text>{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">资产名称 <text class="required">*</text></text>
+      <input
+        class="form-input"
+        placeholder="例如：MacBook Pro、降噪耳机"
+        maxlength="40"
+        value="{{form.name}}"
+        bindinput="onNameInput"
+      />
+    </view>
+
+    <!-- 点击弹出：资产分类 -->
+    <view class="form-item last">
+      <text class="form-label">资产分类</text>
+      <view class="picker-box" data-modal="showCategoryModal" bindtap="onOpenModal">
+        <text class="picker-text">{{categoryInfo.icon}} {{categoryInfo.name}}</text>
+        <text class="picker-arrow">选择分类 ▸</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 卡片 2：购买金额、购买日期 -->
+  <view class="card form-card">
+    <view class="form-item">
+      <text class="form-label">购买金额 (元) <text class="required">*</text></text>
+      <input
+        class="form-input"
+        type="digit"
+        placeholder="0.00"
+        value="{{form.price}}"
+        bindinput="onPriceInput"
+      />
+    </view>
+
+    <view class="form-item last">
+      <text class="form-label">购买日期 <text class="required">*</text></text>
+      <picker
+        mode="date"
+        value="{{form.purchaseDate}}"
+        end="{{today}}"
+        bindchange="onDateChange"
+      >
+        <view class="picker-box">
+          <text class="picker-text">{{form.purchaseDate || '请选择购买日期'}}</text>
+          <text class="picker-arrow">选择日期 ▸</text>
+        </view>
+      </picker>
+    </view>
+  </view>
+
+  <!-- 卡片 3：资产收益、附加内容 -->
+  <view class="card form-card">
+    <!-- 点击弹出：资产收益 -->
+    <view class="form-item">
+      <text class="form-label">资产收益</text>
+      <view class="picker-box" data-modal="showIncomeModal" bindtap="onOpenModal">
+        <text class="picker-text">{{incomeSummaryText}}</text>
+        <text class="picker-arrow">管理收益 ▸</text>
+      </view>
+    </view>
+
+    <!-- 点击弹出：附加内容 -->
+    <view class="form-item last">
+      <text class="form-label">附加内容（可合并的新资产）</text>
+      <view class="picker-box" data-modal="showAttachmentModal" bindtap="onOpenModal">
+        <text class="picker-text">{{attachmentSummaryText}}</text>
+        <text class="picker-arrow">管理附加 ▸</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 卡片 4：备注 -->
+  <view class="card form-card">
+    <view class="form-item last">
+      <text class="form-label">备注 (选填)</text>
+      <textarea
+        class="form-textarea"
+        placeholder="记录其他补充说明或保修信息"
+        maxlength="120"
+        value="{{form.note}}"
+        bindinput="onNoteInput"
+      />
+    </view>
+  </view>
+
+  <!-- 统计与状态开关 -->
+  <view class="card switch-card">
+    <view class="switch-row">
+      <view class="switch-info">
+        <text class="switch-title">计入总资产</text>
+        <text class="switch-desc">开启后计入首页累计花费总额</text>
+      </view>
+      <switch
+        checked="{{form.includeInTotal}}"
+        color="#d4b078"
+        data-field="includeInTotal"
+        bindchange="onSwitchChange"
+      />
+    </view>
+
+    <view class="switch-row">
+      <view class="switch-info">
+        <text class="switch-title">计入日均价值</text>
+        <text class="switch-desc">开启后计入首页总日均花费统计</text>
+      </view>
+      <switch
+        checked="{{form.includeInDaily}}"
+        color="#d4b078"
+        data-field="includeInDaily"
+        bindchange="onSwitchChange"
+      />
+    </view>
+
+    <view class="switch-row">
+      <view class="switch-info">
+        <text class="switch-title">是否退役</text>
+        <text class="switch-desc">标记闲置或不再使用的资产</text>
+      </view>
+      <switch
+        checked="{{form.isRetired}}"
+        color="#fa8c16"
+        data-field="isRetired"
+        bindchange="onSwitchChange"
+      />
+    </view>
+
+    <view class="switch-row last">
+      <view class="switch-info">
+        <text class="switch-title">是否卖出</text>
+        <text class="switch-desc">标记已转手或售出的资产</text>
+      </view>
+      <switch
+        checked="{{form.isSold}}"
+        color="#52c41a"
+        data-field="isSold"
+        bindchange="onSwitchChange"
+      />
+    </view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="actions">
+    <button class="btn-save" bindtap="onSave">
+      {{isEdit ? '保存修改' : '保存资产'}}
+    </button>
+    <button wx:if="{{isEdit}}" class="btn-delete" bindtap="onDelete">
+      删除该资产
+    </button>
+  </view>
+
+  <!-- 弹窗 1：资产分类 -->
+  <view wx:if="{{showCategoryModal}}" class="modal-mask" bindtap="onCloseModal">
+    <view class="modal-sheet" catchtap="onStopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">选择资产分类</text>
+        <text class="modal-close" bindtap="onCloseModal">完成</text>
+      </view>
+      <view class="category-grid">
+        <view
+          wx:for="{{categories}}"
+          wx:key="id"
+          class="cat-chip {{form.category === item.id ? 'active' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onCategorySelect"
+        >
+          <text class="cat-chip-icon">{{item.icon}}</text>
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 弹窗 2：资产收益 -->
+  <view wx:if="{{showIncomeModal}}" class="modal-mask" bindtap="onCloseModal">
+    <view class="modal-sheet" catchtap="onStopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">资产收益明细</text>
+        <text class="modal-close" bindtap="onCloseModal">完成</text>
+      </view>
+
+      <scroll-view class="modal-body" scroll-y="true">
+        <view wx:if="{{form.incomes.length > 0}}" class="attachment-list">
+          <view wx:for="{{form.incomes}}" wx:key="id" class="attachment-item">
+            <view class="attachment-info">
+              <text class="attachment-name">{{item.typeName}} · ¥{{item.amount}}</text>
+              <text class="attachment-meta">{{item.date}}{{item.note ? ' · ' + item.note : ''}}</text>
+            </view>
+            <text class="attachment-remove" data-id="{{item.id}}" bindtap="onRemoveIncomeRecord">删除</text>
+          </view>
+        </view>
+
+        <view class="attachment-adder">
+          <text class="sub-label">收益类型</text>
+          <view class="income-type-grid">
+            <view
+              wx:for="{{incomeTypes}}"
+              wx:key="id"
+              class="type-chip {{newIncome.type === item.id ? 'active' : ''}}"
+              data-id="{{item.id}}"
+              data-name="{{item.name}}"
+              bindtap="onSelectIncomeType"
+            >
+              {{item.name}}
+            </view>
+          </view>
+
+          <view class="att-row">
+            <input
+              class="att-input att-price"
+              type="digit"
+              placeholder="收益金额 (元)"
+              value="{{newIncome.amount}}"
+              bindinput="onIncomeAmountInput"
+            />
+            <picker
+              mode="date"
+              value="{{newIncome.date}}"
+              end="{{today}}"
+              bindchange="onIncomeDateChange"
+            >
+              <view class="att-date">{{newIncome.date}}</view>
+            </picker>
+          </view>
+
+          <input
+            class="att-input"
+            placeholder="备注内容（选填）"
+            maxlength="60"
+            value="{{newIncome.note}}"
+            bindinput="onIncomeNoteInput"
+          />
+
+          <button class="att-add-btn" bindtap="onAddIncomeRecord">+ 添加收益记录</button>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+
+  <!-- 弹窗 3：附加内容（可合并的新资产） -->
+  <view wx:if="{{showAttachmentModal}}" class="modal-mask" bindtap="onCloseModal">
+    <view class="modal-sheet" catchtap="onStopPropagation">
+      <view class="modal-header">
+        <text class="modal-title">附加内容（可合并新资产）</text>
+        <text class="modal-close" bindtap="onCloseModal">完成</text>
+      </view>
+
+      <scroll-view class="modal-body" scroll-y="true">
+        <view wx:if="{{form.attachments.length > 0}}" class="attachment-list">
+          <view wx:for="{{form.attachments}}" wx:key="id" class="attachment-item">
+            <view class="attachment-info">
+              <text class="attachment-name">{{item.name}}</text>
+              <text class="attachment-meta">¥{{item.price}} · {{item.purchaseDate}}{{item.includeInTotal === false ? ' · 不计总资产' : ''}}</text>
+            </view>
+            <text class="attachment-remove" data-id="{{item.id}}" bindtap="onRemoveAttachment">删除</text>
+          </view>
+        </view>
+
+        <view class="attachment-adder">
+          <input
+            class="att-input"
+            placeholder="附加资产名称（如：镜头、AppleCare）"
+            maxlength="30"
+            value="{{newAttachment.name}}"
+            bindinput="onAttachmentNameInput"
+          />
+          <view class="att-row">
+            <input
+              class="att-input att-price"
+              type="digit"
+              placeholder="金额 (元)"
+              value="{{newAttachment.price}}"
+              bindinput="onAttachmentPriceInput"
+            />
+            <picker
+              mode="date"
+              value="{{newAttachment.purchaseDate}}"
+              end="{{today}}"
+              bindchange="onAttachmentDateChange"
+            >
+              <view class="att-date">{{newAttachment.purchaseDate}}</view>
+            </picker>
+          </view>
+          <view class="att-switch-row">
+            <text class="att-switch-label">计入总资产</text>
+            <switch
+              checked="{{newAttachment.includeInTotal}}"
+              color="#1677ff"
+              bindchange="onAttachmentSwitchChange"
+            />
+          </view>
+          <button class="att-add-btn" bindtap="onAddAttachment">+ 合并到本资产</button>
+        </view>
+      </scroll-view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,26 @@
+/** app.wxss **/
+page {
+  background-color: #fdfbf7;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica,
+    Segoe UI, Arial, Roboto, 'PingFang SC', 'miui', 'Hiragino Sans GB', 'Microsoft Yahei',
+    sans-serif;
+  color: #3d3122;
+  font-size: 28rpx;
+  box-sizing: border-box;
+  -webkit-font-smoothing: antialiased;
+}
+
+.container {
+  padding: 28rpx;
+  padding-bottom: 180rpx;
+}
+
+.card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  margin-bottom: 26rpx;
+  border: 1rpx solid rgba(140, 115, 75, 0.08);
+  box-shadow: 0 12rpx 32rpx rgba(140, 115, 75, 0.1);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}

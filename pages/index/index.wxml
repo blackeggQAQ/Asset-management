@@ -1,0 +1,118 @@
+<!-- pages/index/index.wxml -->
+<view class="container">
+  <!-- 顶部汇总看板 -->
+  <view class="summary-card">
+    <view class="summary-header">
+      <text class="summary-title">资产总览</text>
+      <text class="summary-count">共 {{summary.count}} 件资产</text>
+    </view>
+
+    <view class="summary-metrics">
+      <view class="metric-item">
+        <text class="metric-label">累计花费 (元)</text>
+        <text class="metric-value">¥{{summary.totalAmount}}</text>
+      </view>
+      <view class="metric-divider"></view>
+      <view class="metric-item">
+        <text class="metric-label">总日均花费 (元/天)</text>
+        <text class="metric-value highlight">¥{{summary.totalDailyCost}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 分类筛选与排序 -->
+  <view class="toolbar">
+    <scroll-view class="category-scroll" scroll-x="true" show-scrollbar="false">
+      <view class="category-list">
+        <view
+          wx:for="{{categories}}"
+          wx:key="id"
+          class="category-pill {{activeCategory === item.id ? 'active' : ''}}"
+          data-id="{{item.id}}"
+          bindtap="onSelectCategory"
+        >
+          <text class="cat-icon">{{item.icon}}</text>
+          <text>{{item.name}}</text>
+        </view>
+      </view>
+    </scroll-view>
+
+    <picker
+      mode="selector"
+      range="{{sortOptions}}"
+      range-key="label"
+      value="{{sortIndex}}"
+      bindchange="onSortChange"
+    >
+      <view class="sort-btn">
+        <text>{{sortOptions[sortIndex].label}}</text>
+        <text class="sort-arrow">▾</text>
+      </view>
+    </picker>
+  </view>
+
+  <!-- 资产列表 -->
+  <view wx:if="{{displayAssets.length > 0}}" class="asset-list">
+    <view
+      wx:for="{{displayAssets}}"
+      wx:key="id"
+      class="card asset-card"
+      data-id="{{item.id}}"
+      bindtap="onEditAsset"
+    >
+      <view class="asset-left">
+        <view class="asset-icon-wrap" style="background-color: {{item.categoryColor}}15;">
+          <image
+            wx:if="{{item.iconType === 'image'}}"
+            class="asset-icon-img"
+            src="{{item.icon}}"
+            mode="aspectFill"
+          />
+          <text wx:else class="asset-icon">{{item.icon}}</text>
+        </view>
+        <view class="asset-info">
+          <view class="asset-name-row">
+            <text class="asset-name">{{item.name}}</text>
+            <text class="asset-tag">{{item.categoryName}}</text>
+            <text wx:if="{{item.isRetired}}" class="status-tag retired">已退役</text>
+            <text wx:if="{{item.isSold}}" class="status-tag sold">已卖出</text>
+          </view>
+          <view class="asset-meta">
+            <text>购买于 {{item.purchaseDate}}</text>
+            <text class="dot">·</text>
+            <text class="days-text">已使用 {{item.daysUsed}} 天</text>
+          </view>
+          <view wx:if="{{item.hasIncome || item.attachmentsCount > 0 || !item.includeInTotal || !item.includeInDaily}}" class="asset-sub-tags">
+            <text wx:if="{{item.attachmentsCount > 0}}" class="attach-tag">含 {{item.attachmentsCount}} 项附加</text>
+            <text wx:if="{{item.hasIncome}}" class="income-tag">收益 ¥{{item.incomeText}}</text>
+            <text wx:if="{{!item.includeInTotal}}" class="exclude-tag">不计总资产</text>
+            <text wx:if="{{!item.includeInDaily}}" class="exclude-tag">不计日均</text>
+          </view>
+          <view wx:if="{{item.note}}" class="asset-note">{{item.note}}</view>
+        </view>
+      </view>
+
+      <view class="asset-right">
+        <view class="daily-cost">
+          <text class="daily-symbol">¥</text>
+          <text class="daily-num">{{item.dailyCostText}}</text>
+          <text class="daily-unit">/天</text>
+        </view>
+        <text class="total-price">总价 ¥{{item.priceText}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view wx:else class="empty-state">
+    <text class="empty-icon">🧾</text>
+    <text class="empty-title">暂无资产记录</text>
+    <text class="empty-desc">记录购买日期和金额，帮你算清每件物品的日均花费</text>
+    <button class="empty-btn" bindtap="onAddAsset">记一笔资产</button>
+  </view>
+
+  <!-- 底部悬浮添加按钮 -->
+  <view class="fab-wrap">
+    <button class="fab-btn" bindtap="onAddAsset">+ 添加资产</button>
+  </view>
+</view>

@@ -1,0 +1,15 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/add/add"
+  ],
+  "window": {
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#f7f1e3",
+    "navigationBarTitleText": "我的资产账本",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#fdfbf7"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
