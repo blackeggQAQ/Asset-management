@@ -80,7 +80,8 @@ function calculateAssetStats(asset, referenceDate = new Date()) {
       item.includeInTotal === false ? sum : sum + Math.max(0, Number(item.price) || 0),
     0
   );
-  const totalPrice = basePrice + attachmentsTotal;
+  const soldAmount = asset.isSold ? Math.max(0, Number(asset.soldAmount) || 0) : 0;
+  const totalPrice = Math.max(0, basePrice + attachmentsTotal - soldAmount);
   const incomes = Array.isArray(asset.incomes) ? asset.incomes : null;
   const income = incomes
     ? incomes.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0)
