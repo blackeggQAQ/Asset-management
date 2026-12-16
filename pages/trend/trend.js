@@ -177,6 +177,16 @@ Page({
         ctx.textAlign = 'center';
         // 近7天每日加点标数值；其他范围按步进展示，约每隔若干天标一个
         const step = pts.length <= 7 ? 1 : Math.ceil(pts.length / 7);
+        const labelY = padTop + chartH + 8;
+        const placed = []; // 已放置数值标签的包围盒，用于避让
+        const overlaps = (box) =>
+          placed.some(
+            (b) =>
+              box.left < b.right + 2 &&
+              box.right > b.left - 2 &&
+              box.top < b.bottom + 2 &&
+              box.bottom > b.top - 2
+          );
         pts.forEach((p, idx) => {
           if (idx % step !== 0 && idx !== pts.length - 1) return;
           // 倒数第二个标记与最后一个太近时跳过，避免数字重叠
@@ -190,27 +200,64 @@ Page({
           ctx.stroke();
           const v = series[idx][activeMetric] || 0;
           const text = v >= 1000 ? v.toFixed(0) : v.toFixed(2);
-          // 上下交错标注，避免相邻数字重叠
-          // 点靠近底部时强制标在上方，避免压到 X 轴日期
+          const textW = ctx.measureText(text).width;
+          const textH = 9;
+          // 上下交错标注；点靠近底部时标在上方，避免压到 X 轴日期，
+          // 点靠近顶部时标在下方，避免顶出画布
           const nearBottom = p.y > padTop + chartH - 26;
-          const above = nearBottom || Math.floor(idx / step) % 2 === 0;
+          const nearTop = p.y < padTop + 16;
+          const preferAbove = nearTop ? false : nearBottom || Math.floor(idx / step) % 2 === 0;
+          // 依次尝试：首选侧、另一侧，再横向微移，直到与已放标签不重叠
+          let chosen = null;
+          const offsets = [0, -14, 14, -28, 28];
+          for (const above of [preferAbove, !preferAbove]) {
+            for (const dx of offsets) {
+              // 按实际文字宽度夹紧，避免首尾标签超出画布或挤向相邻标签
+              const tx = Math.min(
+                Math.max(p.x + dx, textW / 2 + 2),
+                width - textW / 2 - 2
+              );
+              const ty = above ? p.y - 6 : p.y + 6;
+              const box = {
+                left: tx - textW / 2,
+                right: tx + textW / 2,
+                top: above ? ty - textH : ty,
+                bottom: above ? ty : ty + textH
+              };
+              if (box.top < 1 || box.bottom > labelY - 2) continue;
+              if (!overlaps(box)) {
+                chosen = { tx, ty, above, box };
+                break;
+              }
+            }
+            if (chosen) break;
+          }
+          if (!chosen) {
+            // 实在避不开时退回首选侧原位，保证数值始终可见
+            const tx = Math.min(Math.max(p.x, textW / 2 + 2), width - textW / 2 - 2);
+            const ty = preferAbove ? Math.max(textH + 1, p.y - 6) : Math.min(labelY - textH - 2, p.y + 6);
+            chosen = {
+              tx,
+              ty,
+              above: preferAbove,
+              box: {
+                left: tx - textW / 2,
+                right: tx + textW / 2,
+                top: preferAbove ? ty - textH : ty,
+                bottom: preferAbove ? ty : ty + textH
+              }
+            };
+          }
+          placed.push(chosen.box);
           ctx.fillStyle = '#6e5a3e';
-          ctx.textBaseline = above ? 'bottom' : 'top';
-          const ty = above ? Math.max(2, p.y - 6) : Math.min(height - 22, p.y + 6);
-          ctx.save();
-          // 首尾标记靠边对齐，避免超出画布或与日期重叠
-          const tx = idx === pts.length - 1 ? Math.min(p.x, width - padRight - 18) : Math.max(p.x, padLeft + 18);
-          ctx.translate(tx, ty);
-          if (step === 1 && pts.length > 7) ctx.rotate(-Math.PI / 3);
-          ctx.fillText(text, 0, 0);
-          ctx.restore();
+          ctx.textBaseline = chosen.above ? 'bottom' : 'top';
+          ctx.fillText(text, chosen.tx, chosen.ty);
         });
 
         // X 轴首中尾日期
         ctx.fillStyle = '#8c7d6b';
         ctx.font = '10px sans-serif';
         ctx.textBaseline = 'top';
-        const labelY = padTop + chartH + 8;
 
         ctx.textAlign = 'left';
         ctx.fillText(series[0].label, padLeft, labelY);
