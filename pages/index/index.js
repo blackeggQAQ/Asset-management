@@ -40,6 +40,9 @@ Page({
     draggingId: '',
     draggingPercent: 0,
     showConsumableModal: false,
+    showFinishedModal: false,
+    finishedId: '',
+    finishedName: '',
     isEditConsumable: false,
     editConsumableId: '',
     conDragging: false,
@@ -196,32 +199,38 @@ Page({
 
   confirmFinished(id) {
     const target = this.data.displayAssets.find((item) => item.id === id);
-    const name = target ? target.name : '该消耗品';
-    wx.showModal({
-      title: '是否标记已用完？',
-      content: `「${name}」的使用进度已达 100%，是否标记为已用完？`,
-      confirmText: '是',
-      cancelText: '否',
-      success: (res) => {
-        const stored = wx.getStorageSync('consumables');
-        const raw = Array.isArray(stored) ? stored : [];
-        let next;
-        if (res.confirm) {
-          const item = raw.find((i) => i.id === id);
-          const rest = raw.filter((i) => i.id !== id);
-          next = item ? [...rest, { ...item, usedQty: Math.max(1, Number(item.totalQty) || 1), finished: true, finishedAt: Date.now(), updatedAt: Date.now() }] : raw;
-        } else {
-          next = raw.map((item) => {
-            if (item.id !== id) return item;
-            const totalQty = Math.max(1, Number(item.totalQty) || 1);
-            const used99 = Math.max(0, Math.min(totalQty - 1, Math.floor(totalQty * 0.99)));
-            return { ...item, usedQty: used99, finished: false, updatedAt: Date.now() };
-          });
-        }
-        wx.setStorageSync('consumables', next);
-        this.loadAssets();
-      }
+    this.setData({
+      showFinishedModal: true,
+      finishedId: id,
+      finishedName: target ? target.name : '该消耗品'
     });
+  },
+
+  onFinishedYes() {
+    const id = this.data.finishedId;
+    const stored = wx.getStorageSync('consumables');
+    const raw = Array.isArray(stored) ? stored : [];
+    const item = raw.find((i) => i.id === id);
+    const rest = raw.filter((i) => i.id !== id);
+    const next = item
+      ? [...rest, { ...item, usedQty: Math.max(1, Number(item.totalQty) || 1), finished: true, finishedAt: Date.now(), updatedAt: Date.now() }]
+      : raw;
+    wx.setStorageSync('consumables', next);
+    this.setData({ showFinishedModal: false }, () => this.loadAssets());
+  },
+
+  onFinishedNo() {
+    const id = this.data.finishedId;
+    const stored = wx.getStorageSync('consumables');
+    const raw = Array.isArray(stored) ? stored : [];
+    const next = raw.map((item) => {
+      if (item.id !== id) return item;
+      const totalQty = Math.max(1, Number(item.totalQty) || 1);
+      const used99 = Math.max(0, Math.min(totalQty - 1, Math.floor(totalQty * 0.99)));
+      return { ...item, usedQty: used99, finished: false, updatedAt: Date.now() };
+    });
+    wx.setStorageSync('consumables', next);
+    this.setData({ showFinishedModal: false }, () => this.loadAssets());
   },
 
   onQuickAdjust(e) {
