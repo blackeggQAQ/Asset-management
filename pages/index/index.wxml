@@ -131,7 +131,7 @@
       <!-- 固定资产卡片 -->
       <view
         wx:else
-        class="card asset-card {{item.isSold ? 'asset-sold' : ''}}"
+        class="card asset-card {{(item.isSold || item.isRetired) ? 'asset-sold' : ''}}"
         data-id="{{item.id}}"
         bindtap="onEditAsset"
       >
@@ -149,7 +149,6 @@
           <view class="asset-name-row">
             <text class="asset-name">{{item.name}}</text>
             <text class="asset-tag">{{item.categoryName}}</text>
-            <text wx:if="{{item.isRetired}}" class="status-tag retired">已退役</text>
           </view>
           <view class="asset-meta">
             <text>购买于 {{item.purchaseDate}}</text>
@@ -180,6 +179,7 @@
         </view>
       </view>
       <view wx:if="{{item.isSold}}" class="finished-stamp"><text class="finished-stamp-text">已卖出</text></view>
+      <view wx:elif="{{item.isRetired}}" class="finished-stamp"><text class="finished-stamp-text">已退役</text></view>
     </view>
     </block>
   </view>
