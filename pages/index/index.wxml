@@ -131,7 +131,7 @@
       <!-- 固定资产卡片 -->
       <view
         wx:else
-        class="card asset-card"
+        class="card asset-card {{item.isSold ? 'asset-sold' : ''}}"
         data-id="{{item.id}}"
         bindtap="onEditAsset"
       >
@@ -173,8 +173,14 @@
           <text class="daily-num">{{item.dailyCostText}}</text>
           <text class="daily-unit">/天</text>
         </view>
-        <text class="total-price">总价 ¥{{item.priceText}}</text>
+        <text wx:if="{{!item.isSold}}" class="total-price">购入价 ¥{{item.purchasePriceText}}</text>
+        <block wx:else>
+          <text class="total-price">购入价 ¥{{item.purchasePriceText}}</text>
+          <text class="total-price">卖出价 ¥{{item.soldAmountText}}</text>
+          <text class="total-price total-cost">总花费 ¥{{item.priceText}}</text>
+        </block>
       </view>
+      <view wx:if="{{item.isSold}}" class="finished-stamp"><text class="finished-stamp-text">已卖出</text></view>
     </view>
     </block>
   </view>
