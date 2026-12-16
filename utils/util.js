@@ -208,7 +208,7 @@ function calculateTrendSeries(assets = [], consumables = [], range = 30, referen
       if (!purchase || purchase.getTime() > d.getTime()) return;
       const flags = normalizeAssetFlags(item);
       const stats = calculateAssetStats(item, d);
-      if (flags.includeInTotal) totalAmount += stats.totalPrice || 0;
+      if (flags.includeInTotal) totalAmount += Math.max(0, stats.totalPrice || 0);
       const soldNegative = item.isSold && (Number(item.soldAmount) || 0) > (Number(item.price) || 0);
       if (flags.includeInDaily && !soldNegative) dailyCost += Math.max(0, stats.dailyCost || 0);
     });
