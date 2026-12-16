@@ -108,6 +108,7 @@
             block-size="16"
             block-color="#9a6b2f"
             data-id="{{item.id}}"
+            disabled="{{item.finished}}"
             bindchanging="onSliderChanging"
             bindchange="onSliderChange"
           />
@@ -290,6 +291,19 @@
       <view class="finished-dialog-btns">
         <view class="finished-btn no" bindtap="onFinishedNo">否</view>
         <view class="finished-btn yes" bindtap="onFinishedYes">是，已用光</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 退回未用光确认弹窗 -->
+  <view wx:if="{{showRestoreModal}}" class="finished-mask">
+    <view class="finished-dialog">
+      <view class="finished-dialog-stamp"><text>已用光</text></view>
+      <text class="finished-dialog-title">退回未用光状态？</text>
+      <text class="finished-dialog-desc">「{{finishedName}}」已标记用光，退回后进度回到 99%，才能继续操作。</text>
+      <view class="finished-dialog-btns">
+        <view class="finished-btn no" bindtap="onRestoreNo">否</view>
+        <view class="finished-btn yes" bindtap="onRestoreYes">是</view>
       </view>
     </view>
   </view>
