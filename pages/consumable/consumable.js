@@ -56,6 +56,8 @@ Page({
       };
     });
 
+    // 已用完的置底
+    list.sort((a, b) => (a.finished ? 1 : 0) - (b.finished ? 1 : 0));
     const avgPercent = list.length > 0 ? Math.round(percentSum / list.length) : 0;
 
     this.setData({
@@ -64,6 +66,41 @@ Page({
         count: list.length,
         totalSpent: formatMoney(totalSpent),
         avgPercent
+      }
+    });
+  },
+
+  // 进度拉满时弹窗询问是否标记已用完
+  confirmFinished(id) {
+    const target = this.data.list.find((item) => item.id === id);
+    const name = target ? target.name : '该消耗品';
+    wx.showModal({
+      title: '是否标记已用完？',
+      content: `「${name}」的使用进度已达 100%，是否标记为已用完？`,
+      confirmText: '是',
+      cancelText: '否',
+      success: (res) => {
+        const stored = wx.getStorageSync('consumables');
+        const raw = Array.isArray(stored) ? stored : [];
+        let next;
+        if (res.confirm) {
+          // 标记已用完并置底
+          const item = raw.find((i) => i.id === id);
+          const rest = raw.filter((i) => i.id !== id);
+          next = item
+            ? [...rest, { ...item, usedQty: Math.max(1, Number(item.totalQty) || 1), finished: true, finishedAt: Date.now(), updatedAt: Date.now() }]
+            : raw;
+        } else {
+          // 关闭弹窗，进度调回 99%
+          next = raw.map((item) => {
+            if (item.id !== id) return item;
+            const totalQty = Math.max(1, Number(item.totalQty) || 1);
+            const used99 = Math.max(0, Math.min(totalQty - 1, Math.floor(totalQty * 0.99)));
+            return { ...item, usedQty: used99, finished: false, updatedAt: Date.now() };
+          });
+        }
+        wx.setStorageSync('consumables', next);
+        this.loadConsumables();
       }
     });
   },
@@ -84,6 +121,10 @@ Page({
 
     wx.setStorageSync('consumables', next);
     this.loadConsumables();
+    const target = next.find((item) => item.id === id);
+    if (target && !target.finished && Number(target.usedQty) >= Math.max(1, Number(target.totalQty) || 1)) {
+      this.confirmFinished(id);
+    }
   },
 
   onSliderChanging(e) {
@@ -108,11 +149,17 @@ Page({
       if (item.id !== id) return item;
       const totalQty = Math.max(1, Number(item.totalQty) || 1);
       const nextUsed = Math.min(totalQty, Math.max(0, nextUsedVal));
-      return { ...item, usedQty: nextUsed, updatedAt: Date.now() };
+      return { ...item, usedQty: nextUsed, finished: nextUsed >= totalQty ? item.finished : false, updatedAt: Date.now() };
     });
 
     wx.setStorageSync('consumables', next);
-    this.setData({ draggingId: '' }, () => this.loadConsumables());
+    this.setData({ draggingId: '' }, () => {
+      this.loadConsumables();
+      const target = next.find((item) => item.id === id);
+      if (target && !target.finished && Number(target.usedQty) >= Math.max(1, Number(target.totalQty) || 1)) {
+        this.confirmFinished(id);
+      }
+    });
   },
 
   onOpenAdd() {
