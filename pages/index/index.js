@@ -248,7 +248,8 @@ Page({
     const raw = Array.isArray(stored) ? stored : [];
 
     const next = raw.map((item) => {
-      if (item.id !== id) return item;
+      // 已用光锁定：-1/+1 不生效，只能点卡片退回未用光
+      if (item.id !== id || item.finished) return item;
       const totalQty = Math.max(1, Number(item.totalQty) || 1);
       const currentUsed = Math.max(0, Number(item.usedQty) || 0);
       const nextUsed = Math.min(totalQty, Math.max(0, currentUsed + step));
