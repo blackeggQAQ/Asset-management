@@ -88,21 +88,31 @@ function formatMoney(amount) {
  */
 function calculateAssetStats(asset, referenceDate = new Date()) {
   const basePrice = Math.max(0, Number(asset.price) || 0);
+  const refDay = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
+  // 附加资产/收益按各自日期生效：参考日之前还没发生的，不计入（趋势图历史点同理）；无日期的旧数据照常计
+  const effectiveBy = (dateStr) => {
+    const d = parseLocalDate(dateStr);
+    return !d || d.getTime() <= refDay.getTime();
+  };
   const attachments = Array.isArray(asset.attachments) ? asset.attachments : [];
   const attachmentsTotal = attachments.reduce(
     (sum, item) =>
-      item.includeInTotal === false ? sum : sum + Math.max(0, Number(item.price) || 0),
+      item.includeInTotal === false || !effectiveBy(item.purchaseDate)
+        ? sum
+        : sum + Math.max(0, Number(item.price) || 0),
     0
   );
   const endDate = endDateOf(asset);
-  const refDay = new Date(referenceDate.getFullYear(), referenceDate.getMonth(), referenceDate.getDate());
   const soldEffective = asset.isSold && (!endDate || refDay.getTime() >= endDate.getTime());
   const soldAmount = soldEffective ? Math.max(0, Number(asset.soldAmount) || 0) : 0;
   // 卖出价高于购入价（含附加）时总花费只当 0，不出现负值
   const totalPrice = Math.max(0, basePrice + attachmentsTotal - soldAmount);
   const incomes = Array.isArray(asset.incomes) ? asset.incomes : null;
   const income = incomes
-    ? incomes.reduce((sum, item) => sum + Math.max(0, Number(item.amount) || 0), 0)
+    ? incomes.reduce(
+        (sum, item) => (effectiveBy(item.date) ? sum + Math.max(0, Number(item.amount) || 0) : sum),
+        0
+      )
     : Math.max(0, Number(asset.income) || 0);
   const netCost = Math.max(0, totalPrice - income);
   const purchase = parseLocalDate(asset.purchaseDate);
